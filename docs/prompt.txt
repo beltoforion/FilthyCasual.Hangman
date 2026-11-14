@@ -1,0 +1,17 @@
+Ich möchte das du eine Version des spiels hangman erzeugst. Es soll in einem
+browser lauffähig sein. Ich möchte das du vollkommen über bord gehst was
+effekt und umsetzung angeht. Es soll die spektakulärst Version im gesamten
+internet sein. Ich will Szenenübergänge animierte hintergründe; Neue
+unerwartete und nie gesehen spielmechaniken. Mache Hangman cool again! Sei
+ironisch, sei witzig, sei originell! Ich will überraschungen ich will twists!
+
+Hangman ist ein Spiel in dem eine Figur stück für stück an einen Galgen gemalt wird. Ich will 
+das diese figur einen Character hat. Sie ist wütend auf den Spieler, warum will er sie töten. Diese Figur stirb nicht! 
+Diese Figur wird sich nicht an den Galgen pinseln lassen! Diese Figur überlebt auch wenn der Spieler gewinnnt
+und dann soll er sich wünschen er hätte sie nicht so schlecht behandelt. 
+
+Verwende alles an Mechaniken was dir geeignet erscheint. Drehe vollkonnen frei, das ist kein Spiel das ist eine erfahrung die den Spieler zeichnen soll!
+
+Verwende wasimmer du willst als grafikstack. 
+
+Das spiel soll einen fullscreen modus haben und vollständig händytauglich sein

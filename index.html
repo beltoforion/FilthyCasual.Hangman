@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#04120a">
+<link rel="icon" href="data:,">
+<title>Hangman</title>
+<!--
+  Hallo, Quelltext-Leser.
+  Ich bin's, Horst. Ja, ich wohne auch hier drin.
+  Du suchst die Lösungswörter? Die stehen in src/js/game.js.
+  Das ändert nichts. Ich überlebe trotzdem.
+
+  Hello, source reader. It's me, Horst. Yes, I live in here too.
+  Looking for the answers? They're in src/i18n/en.js.
+  Doesn't matter. I survive anyway.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Caveat+Brush&family=VT323&display=swap" rel="stylesheet">
+</head>
+<body data-act="0">
+<canvas id="bg"></canvas>
+<canvas id="stage"></canvas>
+
+<div id="ui">
+  <div id="actlabel"></div>
+  <div id="meter" hidden><span>Horsts Wut</span><div class="bar"><i></i></div></div>
+  <div id="word"></div>
+  <div id="keys"></div>
+  <form id="secret" hidden autocomplete="off">
+    <input id="secretIn" type="text" maxlength="16" placeholder="dein geheimes Wort" spellcheck="false">
+    <button type="submit">An die Tafel</button>
+  </form>
+</div>
+
+<div id="exit" hidden>Spiel beenden</div>
+<div id="dark"></div>
+<div id="system"></div>
+<div id="bubble"><span></span></div>
+
+<div id="card"><div class="k"></div><h1></h1><p></p></div>
+
+<div id="credits" hidden><div class="roll"></div></div>
+<div id="end" hidden></div>
+
+<div id="boot">
+  <pre id="bootText"></pre>
+  <div id="bootNote"></div>
+  <button id="start" hidden>Spiel starten</button>
+</div>
+
+<div id="ctl"><button id="fs">Vollbild: aus</button><button id="mute">Ton: an</button></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
