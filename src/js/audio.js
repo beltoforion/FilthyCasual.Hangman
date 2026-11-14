@@ -51,6 +51,17 @@ export const AU = (() => {
     s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + .03);
   }
 
+  // Atemgeräusch: Rauschen mit wanderndem Filter (f0 → f1)
+  function breath(dur, vol, f0, f1, q = 3, when = 0) {
+    if (!ctx) return;
+    const t = ctx.currentTime + when, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * .55);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + .03);
+  }
+
   function schedule() {
     if (!ctx || !track) return;
     const stepDur = 60 / track.bpm / 4;
@@ -86,5 +97,15 @@ export const AU = (() => {
     glitch() { for (let i = 0; i < 9; i++) tone(100 + Math.random() * 1800, .04, 'square', .06, 0, i * .035); },
     scratch(ms) { const n = Math.max(1, Math.round(ms / 90)); for (let i = 0; i < n; i++) noise(.08, .07, 2600 + Math.random() * 1800, 3, i * .09); },
     wipe() { noise(.12, .05, 900, .6); },
+    // Herzschlag: bumm-bumm, gap = Abstand zum zweiten Schlag (0 = nur einer)
+    heart(vol = .3, gap = .22) { tone(62, .17, 'sine', vol, .55); if (gap) tone(54, .15, 'sine', vol * .75, .55, gap); },
+    // Ringen um Luft, k = 0…1: je höher, desto kürzer, enger, pfeifender
+    gasp(k) {
+      const dur = .95 - .55 * k;
+      breath(dur, .5 + 1.1 * k, 420, 1300 + 1500 * k, 2.5 + 5 * k);
+      if (k > .45) tone(640 + Math.random() * 260, dur * .7, 'sawtooth', .012 + .02 * k, 1.35, dur * .2);
+      breath(.22 + .1 * (1 - k), .3 + .3 * k, 900, 380, 2, dur + .04);
+    },
+    relief() { breath(1.25, 1.1, 340, 2300, 2.2); breath(.9, .7, 1100, 300, 1.5, 1.35); },
   };
 })();

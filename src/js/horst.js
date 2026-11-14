@@ -61,7 +61,7 @@ export const circ = (cx, cy, r, n = 20, a0 = -1.6) =>
 export class Sketch {
   constructor(parts, o) {
     this.parts = parts.map(strokes => ({
-      prog: 0,
+      prog: 0, a: 0, piv: [0, 0], // a: Schwenkwinkel um piv
       strokes: strokes.map(s => { const p = resample(s, 5); return { p, er: new Uint8Array(p.length) }; }),
     }));
     Object.assign(this, { x: 0, y: 0, s: 1, rot: 0, color: '#262a38', lw: 3, alpha: 1, seed: Math.random() * 99, active: -1, jit: .45 }, o);
@@ -80,8 +80,12 @@ export class Sketch {
         c.beginPath();
         for (let i = 0; i < n; i++) {
           const k = this.seed + pi * 31 + si * 7 + i * 1.3 + boil * 17;
-          const lx = (st.p[i][0] + (hsh(k) - .5) * this.jit * 2) * this.s;
-          const ly = (st.p[i][1] + (hsh(k + 5) - .5) * this.jit * 2) * this.s;
+          let px = st.p[i][0] + (hsh(k) - .5) * this.jit * 2, py = st.p[i][1] + (hsh(k + 5) - .5) * this.jit * 2;
+          if (part.a) { // Teil um seinen Drehpunkt schwenken (z. B. ein fuchtelnder Arm)
+            const dx = px - part.piv[0], dy = py - part.piv[1], ca = Math.cos(part.a), sa = Math.sin(part.a);
+            px = part.piv[0] + dx * ca - dy * sa; py = part.piv[1] + dx * sa + dy * ca;
+          }
+          const lx = px * this.s, ly = py * this.s;
           X = this.x + lx * cs - ly * sn; Y = this.y + lx * sn + ly * cs;
           if (st.er[i]) { down = false; continue; }
           down ? c.lineTo(X, Y) : c.moveTo(X, Y); down = true;

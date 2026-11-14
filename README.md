@@ -37,6 +37,7 @@ src/
     horst.js      Figur, Skizzen-Renderer, Tweens, Helfer
     bg.js         Hintergründe (Fragment-Shader)
     audio.js      Synthetischer Sound
+    fx.js         Rollentausch: weiche Knie, Atemnot, Hände, Blut
   styles/main.css
 public/           Statische Dateien, werden unverändert nach dist/ kopiert
 docs/             Projektnotizen (prompt.txt)

@@ -1,7 +1,8 @@
 // Regie. Offiziell: das Spiel. Tatsächlich: Horst.
 import { AU } from './audio.js';
 import { BG } from './bg.js';
-import { H, Sketch, GALLOWS, DU, TAU, lerp, clamp, rand, pick, wait, ease, tween, drawPencil, setBoil } from './horst.js';
+import { H, Sketch, GALLOWS, DU, TAU, lerp, clamp, rand, pick, wait, ease, tween, drawPencil, setBoil, skLine } from './horst.js';
+import { FX } from './fx.js';
 import { T } from '../i18n/index.js';
 
 const $ = s => document.querySelector(s);
@@ -19,7 +20,12 @@ const stage = $('#stage'), c = stage.getContext('2d');
 const ui = $('#ui'), wordEl = $('#word'), keysEl = $('#keys'), sysEl = $('#system'), bub = $('#bubble'), bubT = $('#bubble span');
 const card = $('#card'), dark = $('#dark'), meter = $('#meter'), form = $('#secret'), exitBtn = $('#exit');
 
+// VW/VH/SC: Größe der Szene ("Welt"). Sie wird zu Beginn jedes Akts festgelegt und bleibt dann stehen.
+// RW/RH: echte Fenstergröße. Ändert sie sich mitten im Akt, wird die Szene mit Faktor VK eingepasst.
 let VW = innerWidth, VH = innerHeight, DPR = 1, SC = Math.min(innerHeight, innerWidth * 1.6);
+let RW = VW, RH = VH, VK = 1;
+const wx = x => (x - RW / 2) / VK + VW / 2, wy = y => (y - RH / 2) / VK + VH / 2; // Fenster → Szene
+const sx = x => (x - VW / 2) * VK + RW / 2, sy = y => (y - VH / 2) * VK + RH / 2; // Szene → Fenster
 let touch = matchMedia('(pointer:coarse)').matches;
 const G = { act: 0, wrong: 0, hits: 0, wiped: 0, t0: 0, visits: 0, phys: false, cut: true, strain: 0 };
 const mouse = { x: VW / 2, y: VH / 2, sp: 0, down: false, t: 0 };
@@ -29,14 +35,19 @@ const props = [], bits = [];
 let hookBack = null, hookFront = null, onGuess = null, onHit = null, onPick = null;
 let cur = null, lastInput = performance.now();
 const once = new Set();
+// Enter im Wortfeld darf die Seite nie neu laden – auch nicht, bevor Horst ausgeredet hat
+form.addEventListener('submit', e => e.preventDefault());
 
 console.log('%cHorst: %c' + T.console,'color:#e8334f;font-weight:bold', '');
 
 function resize() {
-  DPR = Math.min(devicePixelRatio || 1, 2); VW = innerWidth; VH = innerHeight; SC = Math.min(VH, VW * 1.6);
-  stage.width = VW * DPR; stage.height = VH * DPR; BG.resize();
-  if (G.act < 1) { cam.x = VW / 2; cam.y = VH / 2; }
+  DPR = Math.min(devicePixelRatio || 1, 2); RW = innerWidth; RH = innerHeight;
+  stage.width = RW * DPR; stage.height = RH * DPR; BG.resize();
+  if (G.act < 1) { fitWorld(); cam.x = VW / 2; cam.y = VH / 2; }
+  VK = Math.min(RW / VW, RH / VH);
 }
+// Szene auf die aktuelle Fenstergröße setzen (nur zwischen den Akten)
+function fitWorld() { VW = RW; VH = RH; SC = Math.min(VH, VW * 1.6); VK = 1; }
 addEventListener('resize', () => { resize(); if (!touch) gag('resize', T.gag.resize); });
 resize();
 
@@ -45,17 +56,18 @@ let skipRes = null;
 const trySkip = () => { if (skipRes) skipRes(); };
 addEventListener('pointermove', e => {
   const now = performance.now(), dt = Math.max(1, now - mouse.t);
-  const sp = Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y) / dt * 1000;
-  mouse.sp = lerp(mouse.sp, sp, .4); mouse.x = e.clientX; mouse.y = e.clientY; mouse.t = now; lastInput = now;
+  const mx = wx(e.clientX), my = wy(e.clientY);
+  const sp = Math.hypot(mx - mouse.x, my - mouse.y) / dt * 1000;
+  mouse.sp = lerp(mouse.sp, sp, .4); mouse.x = mx; mouse.y = my; mouse.t = now; lastInput = now;
   dark.style.setProperty('--mx', e.clientX + 'px'); dark.style.setProperty('--my', e.clientY + 'px');
 });
 addEventListener('pointerdown', e => {
   touch = e.pointerType === 'touch';
-  mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; lastInput = performance.now();
+  mouse.down = true; mouse.x = wx(e.clientX); mouse.y = wy(e.clientY); lastInput = performance.now();
   dark.style.setProperty('--mx', e.clientX + 'px'); dark.style.setProperty('--my', e.clientY + 'px');
   trySkip();
-  if (onPick && onPick(e.clientX, e.clientY)) return;
-  if (onHit && !H.hidden && Math.hypot(e.clientX - H.x, e.clientY - (H.y - 48 * H.s)) < 46 * H.s + 18) onHit();
+  if (onPick && onPick(mouse.x, mouse.y)) return;
+  if (onHit && !H.hidden && Math.hypot(mouse.x - H.x, mouse.y - (H.y - 48 * H.s)) < 46 * H.s + 18) onHit();
 });
 addEventListener('pointerup', () => mouse.down = false);
 addEventListener('pointercancel', () => mouse.down = false);
@@ -154,11 +166,11 @@ async function sysSay(text, o = {}) {
 }
 function placeBubble() {
   if (!bub.classList.contains('on') || !H.head) return;
-  const sx = (H.head.x - cam.x) * cam.z + VW / 2, sy = (H.head.y - cam.y) * cam.z + VH / 2, r = H.head.r * cam.z;
+  const z = cam.z * VK, sx = (H.head.x - cam.x) * z + RW / 2, sy = (H.head.y - cam.y) * z + RH / 2, r = H.head.r * z;
   const bw = bub.offsetWidth, bh = bub.offsetHeight;
-  const x = clamp(sx - bw / 2, 10, Math.max(10, VW - bw - 10));
-  let y = sy - r - bh - 30 - (H.carry ? 22 * H.s * cam.z : 0), below = false;
-  if (y < 8) { y = Math.min(VH - bh - 8, sy + r + 26); below = true; }
+  const x = clamp(sx - bw / 2, 10, Math.max(10, RW - bw - 10));
+  let y = sy - r - bh - 30 - (H.carry ? 22 * H.s * z : 0), below = false;
+  if (y < 8) { y = Math.min(RH - bh - 8, sy + r + 26); below = true; }
   bub.style.transform = `translate(${x}px,${y}px)`;
   bub.classList.toggle('below', below);
   bub.style.setProperty('--tx', clamp(sx - x, 24, bw - 24) + 'px');
@@ -168,7 +180,7 @@ function placeBubble() {
 async function cardIn(o) {
   card.className = o.mode || '';
   card.style.setProperty('--cbg', o.bg); card.style.setProperty('--cfg', o.fg || '#fff');
-  card.style.setProperty('--ox', (o.ox ?? VW / 2) + 'px'); card.style.setProperty('--oy', (o.oy ?? VH / 2) + 'px');
+  card.style.setProperty('--ox', sx(o.ox ?? VW / 2) + 'px'); card.style.setProperty('--oy', sy(o.oy ?? VH / 2) + 'px');
   card.querySelector('.k').textContent = o.k; card.querySelector('p').textContent = o.p;
   const h = card.querySelector('h1'); h.textContent = '';
   [...o.h].forEach((ch, i) => { const s = document.createElement('span'); s.textContent = ch === ' ' ? ' ' : ch; s.style.animationDelay = (.55 + i * .05) + 's'; h.appendChild(s); });
@@ -225,6 +237,7 @@ function setAct(n) {
 }
 function resetStage() {
   props.length = 0; bits.length = 0; hookBack = hookFront = null; onHit = onPick = null;
+  fitWorld(); // neuer Akt: Szene wieder passgenau aufs Fenster
   cam.x = VW / 2; cam.y = VH / 2; cam.z = 1; pen.on = false; pen.kind = 'pencil';
   Object.assign(H, { carry: null, hold: null, reachPt: null, hang: false, look: null, asleep: false, pose: 'idle', brow: .7, mouth: 'frown', alpha: 1 });
   H.stopWalk();
@@ -238,17 +251,18 @@ async function drawPart(sk, i, ms = 700) {
 }
 
 let last = 0;
-function frame(now) {
+function drawFrame(now) {
   const t = now / 1000, dt = Math.min(.05, t - last || .016); last = t;
   setBoil(Math.floor(now / 110));
   mouse.sp *= .9;
   H.update(dt);
+  FX.update(dt, t);
   BG.render(t);
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
-  c.clearRect(0, 0, VW, VH);
+  c.clearRect(0, 0, RW, RH);
   cam.shake *= .88;
-  c.translate(VW / 2 + rand(-1, 1) * cam.shake, VH / 2 + rand(-1, 1) * cam.shake);
-  c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
+  c.translate(RW / 2 + rand(-1, 1) * cam.shake, RH / 2 + rand(-1, 1) * cam.shake);
+  c.scale(cam.z * VK, cam.z * VK); c.translate(-cam.x, -cam.y);
   for (const p of props) p.draw(c, pen);
   if (hookBack) hookBack(c, t, dt);
   H.draw(c, t);
@@ -264,7 +278,9 @@ function frame(now) {
   if (hookFront) hookFront(c, t, dt);
   if (pen.on && pen.kind === 'pencil') { c.save(); c.translate(pen.x, pen.y); c.rotate(.6 + Math.sin(t * 30) * .06); drawPencil(c, 22); c.restore(); }
   placeBubble();
-  requestAnimationFrame(frame);
+}
+function frame(now) {
+  try { drawFrame(now); } finally { requestAnimationFrame(frame); } // ein Fehler darf die Schleife nicht anhalten
 }
 
 // =====================================================================
@@ -429,7 +445,7 @@ async function act2() {
       const k = need.length && Math.random() < .75 ? pick(need) : pick(free);
       const r = k.getBoundingClientRect();
       H.pose = 'idle';
-      await H.walkTo(r.left + r.width / 2, r.top + 6, 460);
+      await H.walkTo(wx(r.left + r.width / 2), wy(r.top + 6), 460);
       if (over) return;
       if (k.classList.contains('good') || k.classList.contains('bad')) continue;
       const l = k.dataset.l;
@@ -533,8 +549,60 @@ async function act3() {
 
   // Schwamm
   document.body.classList.add('nocursor');
-  let wipedOnce = false;
+  let wipedOnce = false, kneesSaid = false, headSaid = false, chokeSaid = false, freedSaid = false, handsSaid = false;
+  // Schwamm: sp.own = der Spieler hat ihn; redraws zählt, wie oft Horst Weggewischtes nachmalen musste
+  const sp = { own: true, show: false, x: 0, y: 0, rot: 0 };
+  let redraws = 0, foreverSaid = false;
+  const drawSponge = (c, x, y, rot) => {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.fillStyle = '#ffd24a'; c.strokeStyle = '#17362b'; c.lineWidth = 2.5;
+    c.beginPath(); c.rect(-24, -15, 48, 30); c.fill(); c.stroke();
+    c.fillStyle = '#4a8f6c'; c.fillRect(-24, 7, 48, 8); c.strokeRect(-24, -15, 48, 30);
+    c.restore();
+  };
+  // Wie viel von einem Teil steht tatsächlich an der Tafel (gemalt und nicht weggewischt)
+  const there = i => du.parts[i].prog * (1 - du.erFrac(du.parts[i]));
+  FX.start();
+  // Die Figur am Galgen fuchtelt mit, sobald die Hände des Spielers im Bild sind
+  du.parts[6].piv = du.parts[7].piv = [70, -128];
+  // Nach dem Kappen des Seils wird die Spielerfigur beweglich: Sie fällt (drop), sackt auf die Knie (k)
+  // und ringt nach Luft, bis sie sich langsam erholt (calm). Koordinaten wie in DU, Boden bei y = 0.
+  const fig = { on: false, drop: 0, k: 0, calm: 0, ph: 0, hL: [52, -108], hR: [88, -108] };
+  const KNEEL = { head: [46, -50], sh: [58, -45], hip: [75, -24], hL: [40, -1], hR: [51, -1], kL: [62, -1], kR: [70, -1], fL: [90, -2], fR: [97, -2] };
+  const drawFig = (c, dt) => {
+    const stand = { head: [70, -147], sh: [70, -128], hip: [70, -98], hL: fig.hL, hR: fig.hR, kL: [63, -83], kR: [77, -83], fL: [56, -68], fR: [84, -68] };
+    fig.ph += dt * lerp(10, 4.2, fig.calm);                       // Atemtempo: erst hektisch, dann ruhiger
+    const heave = Math.sin(fig.ph) * fig.k * lerp(3.4, 1.3, fig.calm), lift = fig.calm * fig.k * 5;
+    const P = {};
+    for (const key in stand) P[key] = [lerp(stand[key][0], KNEEL[key][0], fig.k), lerp(stand[key][1] + fig.drop * 68, KNEEL[key][1], fig.k)];
+    P.sh[1] += heave - lift; P.head[1] += heave * 1.5 - lift * 1.6; P.head[0] += lift * .5; P.hip[1] += heave * .3;
+    c.save(); c.translate(du.x, du.y); c.rotate(du.rot); c.scale(du.s, du.s);
+    c.strokeStyle = du.color; c.lineWidth = du.lw / du.s; c.lineCap = c.lineJoin = 'round';
+    const L = (a, b, seed) => skLine(c, a[0], a[1], b[0], b[1], seed, 1, .45);
+    const R = 13, dx = P.sh[0] - P.head[0], dy = P.sh[1] - P.head[1], dl = Math.hypot(dx, dy) || 1;
+    for (let i = 0; i < 10; i++) { // Kopf als wackeliger Kreis
+      const a0 = i / 10 * TAU, a1 = (i + 1) / 10 * TAU;
+      L([P.head[0] + Math.cos(a0) * R, P.head[1] + Math.sin(a0) * R], [P.head[0] + Math.cos(a1) * R, P.head[1] + Math.sin(a1) * R], 700 + i);
+    }
+    L([P.head[0] + dx / dl * R, P.head[1] + dy / dl * R], P.sh, 711); L(P.sh, P.hip, 712);
+    L(P.sh, P.hL, 713); L(P.sh, P.hR, 714);
+    L(P.hip, P.kL, 715); L(P.kL, P.fL, 716); L(P.hip, P.kR, 717); L(P.kR, P.fR, 718);
+    // Gesicht: zugekniffene Augen, Mund schnappt nach Luft
+    const ex = P.head[0] - 3 * fig.k, ey = P.head[1] - 2 + 3 * fig.k, m = 2.2 + Math.max(0, Math.sin(fig.ph)) * 2.6 * fig.k;
+    L([ex - 6, ey - 1], [ex - 2, ey], 720); L([ex + 2, ey], [ex + 6, ey - 1], 721);
+    c.beginPath(); c.ellipse(ex, ey + 6, 2.4, m, 0, 0, TAU); c.stroke();
+    c.restore();
+  };
+  hookBack = (c, t, dt) => { du.parts[6].a = FX.swing(0); du.parts[7].a = FX.swing(1); if (fig.on) drawFig(c, dt); };
   hookFront = (c, t) => {
+    FX.dread = (there(0) + there(1) + there(2) + there(3)) / 4;
+    // In der Schlinge steckt man nur, solange der Galgen steht: Pfosten, Balken, Seil – und der eigene Kopf.
+    // Wischt der Spieler eines davon weg, lassen die Symptome nach, bis Horst nachgemalt hat.
+    const noose = there(1) > .5 && there(2) > .5 && there(3) > .5 && there(4) > .5;
+    if (FX.noose && !noose && FX.choke > .25 && !freedSaid) { freedSaid = true; quip(T.act3.freed); }
+    FX.noose = noose;
+    FX.arms = [there(6) > .5, there(7) > .5];
+    if (!sp.own) { if (sp.show) drawSponge(c, sp.x, sp.y, sp.rot); return; }
     if (mouse.down) {
       const n = du.wipe(mouse.x, mouse.y, 30);
       if (n) {
@@ -544,17 +612,37 @@ async function act3() {
       }
     }
     if (touch && !mouse.down) return;
-    c.save(); c.translate(mouse.x, mouse.y - (touch ? 34 : 0)); c.rotate(mouse.down ? -.12 : .08);
-    c.fillStyle = '#ffd24a'; c.strokeStyle = '#17362b'; c.lineWidth = 2.5;
-    c.beginPath(); c.rect(-24, -15, 48, 30); c.fill(); c.stroke();
-    c.fillStyle = '#4a8f6c'; c.fillRect(-24, 7, 48, 8); c.strokeRect(-24, -15, 48, 30);
-    c.restore();
+    drawSponge(c, mouse.x, mouse.y - (touch ? 34 : 0), mouse.down ? -.12 : .08);
   };
 
   const drawNext = async fast => {
     const i = du.parts.findIndex(p => p.prog < 1 || du.erFrac(p) > .25);
     if (i < 0) return;
+    if (du.parts[i].prog >= 1) redraws++; // war schon gemalt: der Spieler hat es weggewischt
     H.reachPt = pen; await drawPart(du, i, fast ? 380 : 950); H.reachPt = null;
+    if (i < 4) { FX.buckle(1); cam.shake = Math.max(cam.shake, 6); }
+  };
+  // Wer immer wieder wegwischt, bekommt erst eine Ansage – und verliert dann den Schwamm.
+  const takeSponge = async () => {
+    Object.assign(sp, { own: false, show: true, x: mouse.x, y: mouse.y - (touch ? 34 : 0), rot: .08 });
+    G.cut = true; H.pose = 'angry';
+    await say(T.act3.spongeTake[0], { hold: 700 });
+    H.reachPt = sp; AU.steal(); cam.shake = 8;
+    await tween(sp, { x: H.x + 16 * s, y: H.y - 62 * s, rot: -.5 }, 420, ease.in);
+    H.reachPt = null; H.pose = 'cross'; document.body.classList.remove('nocursor');
+    await say(T.act3.spongeTake[1]);
+    AU.whoosh();
+    await tween(sp, { x: -90, y: VH * .15, rot: -7 }, 520, ease.in); // über die Schulter, weg damit
+    sp.show = false; H.pose = 'idle'; G.cut = false;
+  };
+  // Horst kommentiert deinen Zustand (jeweils einmal)
+  const taunt = async () => {
+    if (sp.own && redraws >= 6) await takeSponge();
+    else if (!foreverSaid && redraws >= 3) { foreverSaid = true; G.cut = true; await say(T.act3.forever); G.cut = false; }
+    else if (!kneesSaid && FX.dread > .9) { kneesSaid = true; G.cut = true; await say(T.act3.knees); G.cut = false; }
+    else if (!headSaid && there(4) > .9) { headSaid = true; G.cut = true; await say(T.act3.headIn); G.cut = false; }
+    else if (!chokeSaid && FX.choke > .3) { chokeSaid = true; G.cut = true; for (const l of T.act3.choking) await say(l); G.cut = false; }
+    else if (!handsSaid && FX.handsUp) { handsSaid = true; G.cut = true; for (const l of T.act3.hands) await say(l); G.cut = false; }
   };
   const order = T.act3.order.split('');
   let n = 0;
@@ -563,7 +651,7 @@ async function act3() {
     n++;
     if (n === 8) {
       G.cut = true;
-      await say(T.act3.peek1);
+      await say(FX.noose ? T.act3.peek1Choke : T.act3.peek1);
       await say(T.act3.peek2);
       G.cut = false;
       for (const l of new Set(word)) if (!cur.got.has(l)) { guess(l); await drawNext(true); }
@@ -574,19 +662,51 @@ async function act3() {
     if (guess(l) === 'good') quip(pick(T.act3.good).replace('%', l));
     else quip(pick(T.act3.bad).replace('%', l));
     await wait(450); await drawNext(false); await wait(350);
+    await taunt();
   }
-  for (let i = 0; i < 4; i++) await drawNext(true);
+  // Die Figur wird immer fertig gemalt – auch wenn das Wort schnell erraten war (sonst fehlen z. B. die Arme).
+  for (let k = 0; k < du.parts.length && du.parts.some(p => p.prog < 1); k++) await drawNext(true);
+  // Solange der Spieler weiter wegwischt, malt Horst nach – bis ihm der Geduldsfaden reißt.
+  const wipedAway = () => du.parts.some(p => p.prog >= 1 && du.erFrac(p) > .25);
+  for (let k = 0; k < 40 && wipedAway(); k++) { await drawNext(true); await taunt(); if (!wipedAway()) await wait(900); }
+  // Ohne Schwamm kann nichts mehr verschwinden: Horst malt in Ruhe alles fertig.
+  if (!sp.own) for (let k = 0; k < du.parts.length; k++) await drawNext(true);
   await wait(500);
-  const integ = du.integrity();
   hookFront = null; document.body.classList.remove('nocursor'); G.cut = true; H.hold = null; sysEl.classList.remove('on');
+  // Der Spieler hängt jetzt vollständig – Horst lässt das wirken.
+  if (!chokeSaid && FX.noose) { await wait(1800); for (const l of T.act3.choking) await say(l); }
+  if (!handsSaid && FX.noose && (FX.arms[0] || FX.arms[1])) { if (!FX.handsUp) await wait(1500); for (const l of T.act3.hands) await say(l); }
   await say(T.act3.reveal(word));
-  if (integ > .75) await say(T.act3.portrait);
-  else await say(T.act3.wiped(Math.round((1 - integ) * 100)));
-  H.pose = 'cross';
-  await say(T.act3.noPull);
+  await say(redraws ? T.act3.redrawn(redraws) : T.act3.portrait);
+  if (FX.noose) {
+    H.pose = 'cross';
+    await say(T.act3.howFeel);
+    await wait(1400);
+    await say(T.act3.noPull);
+    // Horst kappt das Seil: Aufatmen
+    const rope = { x: du.x + 70 * g, y: du.y - 180 * g };
+    H.pose = 'idle'; H.reachPt = rope; await wait(500);
+    AU.snap(); cam.shake = 10; du.parts[3].strokes.forEach(st => st.er.fill(1)); burst(rope.x, rope.y, '#f2f0e2', 18, 220);
+    // Die gemalte Figur wird durch die bewegliche ersetzt – die Arme übernehmen ihre aktuelle Fuchtel-Stellung
+    const swung = (pt, a) => { const dx = pt[0] - 70, dy = pt[1] + 128; return [70 + dx * Math.cos(a) - dy * Math.sin(a), -128 + dx * Math.sin(a) + dy * Math.cos(a)]; };
+    fig.hL = swung([52, -108], du.parts[6].a); fig.hR = swung([88, -108], du.parts[7].a);
+    for (let i = 4; i < du.parts.length; i++) du.parts[i].prog = 0;
+    fig.on = true; FX.noose = false; H.reachPt = null;
+    // Fallen …
+    await tween(fig, { drop: 1 }, 340, ease.in);
+    AU.thud(); cam.shake = 18; FX.buckle(1.6); burst(du.x + 70 * g, du.y, '#f2f0e2', 20, 240);
+    // … auf die Knie sacken, Hände auf den Boden …
+    await tween(fig, { k: 1 }, 560, ease.io);
+    AU.thud(); cam.shake = 7; burst(du.x + 46 * g, du.y, '#f2f0e2', 8, 120);
+    // … und erst mal Luft holen
+    tween(fig, { calm: 1 }, 6500, ease.lin);
+    for (let i = 0; i < 4; i++) setTimeout(() => { if (G.act === 3) AU.gasp(.3 - i * .07); }, 1700 + i * 1250);
+    await wait(4200);
+    await say(T.act3.breathe);
+  }
   H.pose = 'point';
   await say(T.act3.worse);
-  cam.shake = 30; AU.boom();
+  cam.shake = 30; AU.boom(); FX.stop();
   tween(du, { y: VH * 1.6, rot: .7 }, 900, ease.in);
   ui.classList.remove('on');
   await wait(500);
@@ -607,12 +727,14 @@ async function act4() {
   await say(T.act4.intro1);
   await say(T.act4.intro2);
 
-  const top = VH * .09, bot = VH * .76, R = clamp(SC * .034, 20, 34);
+  let top = VH * .09, bot = VH * .76;
+  const R = clamp(SC * .034, 20, 34);
   const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch => ({
     ch, good: cur.word.includes(ch), alive: true, x: rand(R, VW - R), y: rand(top, bot),
     vx: rand(-60, 60), vy: rand(-60, 60), ph: rand(0, TAU), pop: 0,
   }));
   hookFront = (c, t, dt) => {
+    top = VH * .09; bot = VH * .76; // folgt Größenänderungen des Fensters
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = `${R * 1.25}px 'Caveat Brush','Comic Sans MS',cursive`;
     for (const l of L) {

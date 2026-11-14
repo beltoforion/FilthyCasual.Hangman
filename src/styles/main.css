@@ -146,3 +146,16 @@ body[data-act="4"] .slot{text-shadow:0 0 14px #f6ff5a}
   #ui{transition:opacity .5s}
   #card h1 span,.slot b,.key.jump{animation:none}
 }
+
+/* Rollentausch: weiche Knie + Atemnot (gesteuert von src/js/fx.js) */
+/* Nur der Hintergrund verschwimmt – Galgen und Horst (#stage) bleiben scharf */
+body.fx #bg,body.fx #stage{transform:translate(var(--kx,0),var(--ky,0)) rotate(var(--kr,0deg)) scale(var(--ks,1));will-change:transform}
+body.fx #bg{filter:blur(var(--blur,0px))}
+body.fx #ui{filter:blur(var(--uiblur,0px))}
+#choke{position:fixed;inset:0;pointer-events:none;z-index:22;overflow:hidden}
+#choke .vig{position:absolute;inset:0;opacity:0;background:
+  radial-gradient(ellipse at 50% 46%,transparent calc(62% - var(--tun,0) * 38%),rgba(70,0,6,.6) calc(88% - var(--tun,0) * 34%),rgba(8,0,0,.96) calc(118% - var(--tun,0) * 34%)),
+  rgba(120,0,10,calc(var(--tun,0) * .16))}
+#choke canvas.hands{position:absolute}
+#choke canvas.spot{position:absolute;inset:auto;opacity:0;transform:translate(-50%,-36%) scale(.45);transition:opacity 1.6s,transform 1.6s}
+#choke canvas.spot.on{opacity:.93;transform:translate(-50%,-36%) scale(1);transition:opacity .1s,transform .22s cubic-bezier(.2,1.7,.4,1)}
