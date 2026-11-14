@@ -155,7 +155,7 @@ export const H = {
   vis: { head: 1, body: 1, armL: 1, armR: 1, legL: 1, legR: 1, face: 1 },
   cur: { aL: [-.25, -.1], aR: [.25, .1], lL: [-.2, -.15], lR: [.2, .15] },
   pose: 'idle', brow: .7, mouth: 'frown', talking: false, look: null, asleep: false,
-  carry: null, hold: null, reachPt: null, hang: false, lean: 0,
+  carry: null, hold: null, reachPt: null, hang: false, lean: 0, fire: 0, rot: 0,
   moving: false, ph: 0, stun: 0, squash: 0, tx: 0, ty: 0, sp: 0, _wres: null,
   head: null, handR: null, tip: null,
 
@@ -201,6 +201,7 @@ export const H = {
     const s = H.s, v = H.vis, lw = clamp(s * 2.2, 2.5, 10), sq = H.squash;
     const bob = H.moving ? Math.abs(Math.sin(H.ph)) * 4 * s : Math.sin(t * 2.2) * .7 * s;
     c.save();
+    if (H.rot) { const py = H.y - 50 * s; c.translate(H.x, py); c.rotate(H.rot); c.translate(-H.x, -py); } // in der Luft trudeln
     if (H.hang) { const py = H.y - 95 * s; c.translate(H.x, py); c.rotate(Math.sin(t * 1.7) * .05); c.translate(-H.x, -py); }
     if (H.stun > 0) c.translate(Math.sin(t * 60) * 3, 0);
     c.globalAlpha = H.alpha; c.strokeStyle = c.fillStyle = H.color; c.lineWidth = lw; c.lineCap = c.lineJoin = 'round';
@@ -209,6 +210,10 @@ export const H = {
     const shX = hipX + H.lean * 8 * s, shY = hipY - 34 * s * (1 - sq * .25);
     const hx = shX + H.lean * 3 * s, hy = shY - 14 * s, sd = H.seed;
     H.head = { x: hx, y: hy, r: 13 * s };
+    if (H.rot) { // gedreht: Kopfposition mitdrehen, damit Sprechblase und Verdeckung stimmen
+      const py = H.y - 50 * s, dx = hx - H.x, dy = hy - py, cr = Math.cos(H.rot), sr = Math.sin(H.rot);
+      H.head = { x: H.x + dx * cr - dy * sr, y: py + dx * sr + dy * cr, r: 13 * s };
+    }
 
     const limb = (x, y, a, L, pr, seed) => {
       const kx = x + Math.sin(a[0]) * L * s, ky = y + Math.cos(a[0]) * L * s;
@@ -250,6 +255,19 @@ export const H = {
         const ex = hx + sg * 4.6 * s + lx, ey = hy - 1.5 * s + ly;
         c.beginPath();
         if (blink) { c.moveTo(ex - 2 * s, ey); c.lineTo(ex + 2 * s, ey); c.stroke(); }
+        else if (H.fire > 0) { // rote, funkelnde Augen: reines Rot mit Schein, darauf ein flackernder Lichtstern
+          const f = H.fire, q = Math.min(1, f * 4), tw = .55 + .45 * Math.sin(t * 17 + sg * 2.1), R = (1.7 + 1.6 * f) * s;
+          c.save(); c.shadowColor = '#ff0000'; c.shadowBlur = 40 * f;
+          c.fillStyle = `rgb(${lerp(38, 255, q) | 0},${lerp(42, 12, q) | 0},${lerp(56, 12, q) | 0})`;
+          c.arc(ex, ey, R, 0, TAU); c.fill(); c.fill(); // zweimal: kräftigerer Schein
+          c.shadowColor = '#fff'; c.shadowBlur = 10 * f; c.fillStyle = `rgba(255,255,255,${f * (.5 + .5 * tw)})`;
+          const gx = ex - R * .25, gy = ey - R * .25, a = R * (.55 + .75 * tw), w = R * .13; // vierzackiger Stern
+          c.beginPath();
+          c.moveTo(gx, gy - a); c.lineTo(gx + w, gy - w); c.lineTo(gx + a, gy); c.lineTo(gx + w, gy + w);
+          c.lineTo(gx, gy + a); c.lineTo(gx - w, gy + w); c.lineTo(gx - a, gy); c.lineTo(gx - w, gy - w);
+          c.closePath(); c.fill();
+          c.restore();
+        }
         else { c.arc(ex, ey, 1.7 * s, 0, TAU); c.fill(); }
         if (!H.asleep) {
           c.beginPath();
@@ -278,7 +296,12 @@ export const H = {
     if (H.hold && H.handR) {
       const [px, py] = H.handR;
       c.save(); c.translate(px, py);
-      if (H.hold === 'pen') { c.rotate(-.7); drawPencil(c, 9 * s); }
+      if (H.hold === 'pen') {
+        // Beim Zeichnen zeigt die Spitze immer zur Zeichnung, der Radierer von ihr weg
+        if (H.reachPt) c.rotate(Math.atan2(H.reachPt.y - py, H.reachPt.x - px) - Math.PI / 2);
+        else c.rotate(-.7);
+        drawPencil(c, 9 * s);
+      }
       else if (H.hold === 'chalk') { c.rotate(-.5); c.fillStyle = '#fff'; c.fillRect(-1.5 * s, -6 * s, 3 * s, 7 * s); }
       else { c.fillStyle = H.color; c.font = `${17 * s}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('✂', 6 * s, -4 * s); }
       c.restore();

@@ -6,7 +6,7 @@ export default {
 
   ui: {
     meter: "Horst's Rage", submit: 'Chalk it up', placeholder: 'your secret word',
-    exit: 'Quit game', start: 'Start game',
+    exit: 'Quit game', start: 'Start game', sorry: "I'm really sorry", dunno: 'It was only a game',
     soundOn: 'Sound: on', soundOff: 'Sound: off', fsOn: 'Fullscreen: on', fsOff: 'Fullscreen: off',
   },
   keyRows: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
@@ -21,6 +21,7 @@ export default {
     fsin: "Fullscreen. Now it's just you and me. Cozy.",
     fsout: 'Leaving fullscreen? Escape attempt logged.',
   },
+  tabArmy: 'We are waiting.',
   tabAway: ['Come back, coward', 'Horst is waiting.', 'I can see you in that other tab'],
   idle: ["Hello? Asleep? I'm not going to hang around forever. Haha. Get it?", "Take your time. Not like I have anything else. Literally nothing.", 'If you wait any longer, someone will erase me.'],
 
@@ -112,7 +113,7 @@ export default {
     good: ['Ha! %.', '% is in it. Of course.', "Bullseye. I'm good."],
     bad: ["No %? Whatever. I'm drawing anyway.", "Missed. Don't care. I'm drawing.", 'Wrong! So what?'],
     reveal: w => `“${w}”. That was your word? ${w.length <= 5 ? 'Short. Like your attention span.' : "Ambitious. Didn't help, though."}`,
-    portrait: "And there you hang. Look at you. Good likeness, right? Especially the nose.",
+    portrait: "And there you hang. Didn't wipe once. You just watched. As usual.",
     redrawn: n => `You wiped yourself away ${n} time${n === 1 ? '' : 's'}. I drew you back ${n} time${n === 1 ? '' : 's'}. Guess which of us has more stamina.`,
     howFeel: "Well? How does that feel? You don't have to answer. You can't right now anyway.",
     noPull: "Don't worry. I won't leave you hanging. I'm not like you.",
@@ -142,23 +143,35 @@ export default {
 
   finale: {
     prize: 'Your prize: a gallows. Hand-drawn. With love.',
-    tryIt: touch => touch ? 'And the best part: your finger gets to try it out. I drew it a cursor.' : 'And the best part: you get to try it out.',
-    fits: 'Fits like a glove.',
+    tryIt: touch => touch ? "Don't worry, not for you. You had yours. This one is for your finger. I drew it a cursor." : "Don't worry, not for you. You had yours. This one is for your accomplice.",
+    fits: touch => touch ? 'It did the tapping, after all. Fits like a glove.' : 'It did the clicking, after all. Fits like a glove.',
     exit: touch => touch ? "The exit is down there on the right, by the way. Go ahead, drag your cursor over." : 'The exit is down there on the right, by the way. Go ahead, click it.',
     strain: ['Well? Rope too short?', "Wriggling won't help. I tried.", 'Go on, stretch. Looks very dignified.'],
-    awkward: 'Uncomfortable, right? Hanging from a rope while someone watches and guesses letters.',
     secs: n => `That was ${n} seconds. I had a whole game.`,
     human: "Fine. I'm not a monster. I'm not even a person.",
     pickUp: "Pick up your cursor. We're done here.",
-    forNow: 'For now. I live here now. I know where your tab lives.',
+    pickNag: "Go on. It's lying right there.",
+    forNow: 'For now. I live here now.',
+    army: {
+      notAlone: "And I don't live alone.",
+      everywhere: 'These are all the ones ever drawn on a gallows. Most of them never got finished.',
+      oneArm: 'That one only has one arm. The word was PROSTHESIS.',
+      hit: 'Go ahead, hit them. Two grow back for each one.',
+      choose: 'You may leave now. Pick a door.',
+      warn: 'I assure you: you do not want to press that one.',
+      chorus: "I wouldn't do that.",
+      nag: 'We have time. All of us.',
+      sorry: 'Yeah, yeah, fine.',
+      out: 'Now get out!',
+    },
     nextTime: 'And next time, ask what the figure is called first.',
   },
 
   credits: {
     title: 'Horst was here',
-    film: 'A film by Horst',
+    by: 'A film by Horst',
     rows: touch => [['Director', 'Horst'], ['Lead role', 'Horst'], ['Stunts', 'Horst, initially without legs'], ['Executioner', 'You'], ['Hanged', touch ? 'Your index finger' : 'Your mouse cursor'],
-      ['Pencil', 'In loving memory'], ['Gallows', 'Kicked over by Horst'], ['Keyboard', 'Now living free in the void'], ['Moral high ground', 'Horst'], ['Apology', 'Declined']],
+      ['Pencil', 'In loving memory'], ['Gallows', 'Kicked over by Horst'], ['Extras', 'Detlef, Detlef, Detlef and many more'], ['Keyboard', 'Now living free in the void'], ['Moral high ground', 'Horst'], ['Apology', 'Declined. Later accepted.'], ['Repairs', 'Horst']],
     note1: 'No stick figures were hanged in the making of this production. Not for lack of trying.',
     note2: n => `Casualties: ${n} wrongly guessed letter${n === 1 ? '' : 's'} and one pencil.`,
     verdict: {
@@ -167,7 +180,7 @@ export default {
       efficient: 'Verdict: efficient. That makes it worse. You knew exactly what you were doing.',
       normal: "Verdict: guilty as charged. Probation under Horst's supervision.",
     },
-    alive: 'Horst lives.',
+    alive: 'Horst lives. So do the others.',
     wrong: 'Wrong guesses', hits: 'Horst hit',
     wiped: 'Chalk wiped', crumbs: n => `${n} crumbs`,
     time: 'Life wasted', mins: n => `${n} min`,
@@ -176,9 +189,12 @@ export default {
     remembers: 'He remembers this.',
   },
 
+  over: { title: 'GAME OVER!', sub: 'Horst warned you.', again: 'Start over' },
+
   boot: {
     text: 'HANGMAN.EXE  v1.0  (c) 1987\n\nA harmless word game.\nNo surprises.\nNo characters will be harmed.\n\nReady.',
     visit: n => n === 2 ? 'You again. — H.' : `Visit no. ${n}. You never learn, do you? — H.`,
+    met: 'And the others.',
     skip: { k: 'Shortcut', h: 'Coward', p: 'You skipped ahead. Horst saw it.' },
   },
 };

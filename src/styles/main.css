@@ -121,6 +121,12 @@ body[data-act="4"] .slot{text-shadow:0 0 14px #f6ff5a}
 #exit{position:fixed;right:5vw;bottom:7vh;z-index:10;font:clamp(22px,2.4vw,32px) var(--hand);color:#fff;background:#e8334f;border:3px solid #262a38;
   border-radius:9px 12px 8px 13px;padding:8px 22px;box-shadow:3px 4px 0 #262a38;pointer-events:none}
 #exit[hidden]{display:none}
+/* Die zwei Ausgänge am Schluss */
+#outs{position:fixed;left:5vw;right:5vw;bottom:7vh;z-index:10;display:flex;justify-content:space-between;align-items:flex-end;gap:4vw;pointer-events:none}
+#outs[hidden],#outs button[hidden]{display:none}
+#outs button{pointer-events:auto;cursor:pointer;font:clamp(22px,2.4vw,32px) var(--hand);color:#fff;background:#e8334f;border:3px solid #262a38;
+  border-radius:9px 12px 8px 13px;padding:8px 22px;box-shadow:3px 4px 0 #262a38}
+#outs #dunno{background:#262a38}
 
 /* ---------- Abspann ---------- */
 #credits{position:fixed;inset:0;z-index:40;overflow:hidden;background:#0b0a12;color:#f2f0e2;text-align:center}
@@ -135,6 +141,13 @@ body[data-act="4"] .slot{text-shadow:0 0 14px #f6ff5a}
 #end{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
   background:#0b0a12;color:#f2f0e2;text-align:center;padding:24px}
 #end[hidden]{display:none}
+/* Game Over: liegt durchsichtig über dem Galgen */
+#over{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;color:#f2f0e2;animation:overIn .5s cubic-bezier(.2,1.6,.4,1)}
+#over[hidden]{display:none}
+#over h2{font:clamp(48px,11vw,150px)/1 var(--big);margin:0;color:#e8334f;text-shadow:5px 6px 0 #0b0a12;transform:rotate(-4deg)}
+#over p{font:clamp(24px,3vw,40px)/1.15 var(--hand);margin:0;text-shadow:2px 3px 0 #0b0a12}
+#over button{font:clamp(22px,2.6vw,32px) var(--hand);background:#f2f0e2;color:#0b0a12;border:0;border-radius:9px 12px 8px 13px;padding:8px 24px;cursor:pointer;margin-top:14px}
+@keyframes overIn{from{transform:scale(2.4);opacity:0}}
 #end h2{font:clamp(34px,6vw,84px)/1 var(--big);margin:0;color:#e8334f}
 #end dl{display:grid;grid-template-columns:auto auto;gap:4px 22px;font:clamp(20px,2.3vw,30px) var(--hand);margin:8px 0;text-align:left}
 #end dd{margin:0;color:#f6ff5a;text-align:right}

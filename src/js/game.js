@@ -84,7 +84,7 @@ addEventListener('keydown', e => {
 addEventListener('contextmenu', e => { e.preventDefault(); gag('ctx', T.gag.ctx); });
 document.addEventListener('visibilitychange', () => {
   if (G.act < 1) return;
-  if (document.hidden) document.title = pick(T.tabAway);
+  if (document.hidden) document.title = G.army ? T.tabArmy : pick(T.tabAway);
   else { document.title = T.title; gag('tab', T.gag.tab); }
 });
 function gag(id, text) { if (once.has(id) || G.cut || H.hidden) return; once.add(id); quip(text); }
@@ -165,12 +165,13 @@ async function sysSay(text, o = {}) {
   sysEl.classList.remove('on');
 }
 function placeBubble() {
-  if (!bub.classList.contains('on') || !H.head) return;
-  const z = cam.z * VK, sx = (H.head.x - cam.x) * z + RW / 2, sy = (H.head.y - cam.y) * z + RH / 2, r = H.head.r * z;
+  const hd = H.head;
+  if (!bub.classList.contains('on') || !hd) return;
+  const z = cam.z * VK, sx = (hd.x - cam.x) * z + RW / 2, sy = (hd.y - cam.y) * z + RH / 2, r = hd.r * z;
   const bw = bub.offsetWidth, bh = bub.offsetHeight;
   const x = clamp(sx - bw / 2, 10, Math.max(10, RW - bw - 10));
   let y = sy - r - bh - 30 - (H.carry ? 22 * H.s * z : 0), below = false;
-  if (y < 8) { y = Math.min(RH - bh - 8, sy + r + 26); below = true; }
+  if (y < 8) { y = Math.max(8, Math.min(RH - bh - 8, sy + r + 26)); below = true; }
   bub.style.transform = `translate(${x}px,${y}px)`;
   bub.classList.toggle('below', below);
   bub.style.setProperty('--tx', clamp(sx - x, 24, bw - 24) + 'px');
@@ -818,6 +819,8 @@ async function finale() {
   const A = { x: gx + 70 * g, y: gy - 200 * g }, Lr = SC * .2;
   const vc = { x: mouse.x, y: mouse.y, vx: 0, vy: 0 };
   let roped = true, t0 = performance.now(); G.strain = 0;
+  let grab = false, picked = null; // nach dem Abschneiden hebt der Spieler den Zeiger selbst auf
+  const gotIt = new Promise(r => picked = r);
   document.body.classList.add('nocursor'); AU.whoosh(); cam.shake = 10;
   hookFront = (c, t, dt) => {
     if (roped) {
@@ -831,6 +834,12 @@ async function finale() {
     } else {
       vc.vy += 2200 * dt; vc.x += vc.vx * dt; vc.y += vc.vy * dt;
       if (vc.y > VH - 26) { vc.y = VH - 26; if (vc.vy > 200) AU.thud(); vc.vy *= -.45; vc.vx *= .7; }
+      if (grab) {
+        // Die unsichtbare Hand des Spielers: ein gestrichelter Ring. Kommt er dem Zeiger nahe, ist er aufgehoben.
+        c.save(); c.setLineDash([5, 5]); c.strokeStyle = 'rgba(38,42,56,.65)'; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(mouse.x, mouse.y, 15 + Math.sin(t * 5) * 2, 0, TAU); c.stroke(); c.restore();
+        if (Math.hypot(mouse.x - vc.x - 6, mouse.y - vc.y - 10) < (touch ? 56 : 30)) { grab = false; picked(); }
+      }
     }
     c.strokeStyle = '#262a38'; c.lineWidth = Math.max(3, g * 2); c.lineCap = 'round';
     if (roped) {
@@ -845,7 +854,7 @@ async function finale() {
     c.restore();
   };
   H.mouth = 'grin'; H.brow = .4;
-  await say(T.finale.fits, { hold: 1200 });
+  await say(T.finale.fits(touch), { hold: 1200 });
   exitBtn.hidden = false;
   await say(T.finale.exit(touch));
   const q = T.finale.strain;
@@ -856,7 +865,6 @@ async function finale() {
   }
   const secs = Math.round((performance.now() - t0) / 1000);
   H.mouth = 'frown'; H.brow = .2; H.pose = 'cross';
-  await say(T.finale.awkward);
   await say(T.finale.secs(secs));
   H.pose = 'shrug';
   await say(T.finale.human);
@@ -868,11 +876,304 @@ async function finale() {
   exitBtn.hidden = true;
   await H.walkTo(VW * .4, gy, 300);
   H.pose = 'angry'; H.brow = .7;
+  grab = true;
+  gotIt.then(() => { AU.steal(); burst(vc.x + 6, vc.y + 10, '#262a38', 10, 160); hookFront = null; document.body.classList.remove('nocursor'); });
   await say(T.finale.pickUp);
-  hookFront = null; document.body.classList.remove('nocursor');
+  // Horst wartet, bis der Zeiger wirklich aufgehoben ist (nach 30 s geht es zur Not ohne weiter)
+  const nagT = setTimeout(() => { if (grab) quip(T.finale.pickNag); }, 8000);
+  await Promise.race([gotIt, wait(30000)]);
+  clearTimeout(nagT);
+  if (grab) { grab = false; picked(); }
+  await wait(400);
+  // Der Galgen hat ausgedient – weg damit, wie in Akt 1
+  H.pose = 'idle';
+  await H.walkTo(gx - 55 * g, gy, 320);
+  tween(gal, { rot: 1.52 }, 480, ease.in).then(() => { AU.boom(); cam.shake = 24; burst(gx + 110 * g, gy, '#262a38', 30, 380); });
+  await wait(800);
+  tween(gal, { y: VH * 1.5, alpha: 0 }, 600, ease.in);
+
+  // ---- Die anderen: alle Galgenmännchen, die je gemalt wurden – in jedem Stadium der Unfertigkeit ----
+  const A2 = T.finale.army, hx0 = VW * .5;
+  const mob = [];
+  const mk = (x, y, ms, n, a) => ({ x, y, s: ms, n, a, seed: rand(0, 99), ph: rand(0, TAU), p: 0, fix: 0, arm: 0, brow: .8, look: null });
+  // Reihen von hinten nach vorn: [Größe relativ zu Horst, Höhe über dem Boden]
+  [[.44, 128], [.55, 92], [.68, 54], [.82, 14]].forEach(([k, up], r) => {
+    const ms = s * k, gap = 46 * ms, cnt = Math.ceil(VW / gap) + 1;
+    for (let i = 0; i < cnt; i++) {
+      const x = (i + (r % 2) * .5 - .25 + rand(-.18, .18)) * gap;
+      if (r === 3 && Math.abs(x - hx0) < 120 * s) continue; // vorn bleibt Platz für Horst und den Einarmigen
+      mob.push(mk(x, gy - up * s + rand(-3, 3) * ms, ms, pick([1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]), .5 + r * .13));
+    }
+  });
+  const one = mk(hx0 + 85 * s, gy - 14 * s, s * .82, 3, .95); // der mit dem einen Arm
+  mob.push(one);
+  let menace = 0, chorusOn = false;
+  // Happy End: joy = fröhliche Gesichter, cheer = Arme hoch und hüpfen, glow = warmes Licht
+  const hap = { joy: 0, cheer: 0, glow: 0 }, GOLD = '#e0a008';
+  hookBack = (c, t) => {
+    c.lineCap = c.lineJoin = 'round';
+    // Drohung: Das Blatt läuft blutrot an, die Figuren werden schwarz, wachsen und rücken näher
+    const mn = menace, rk = .9 * mn;
+    const paper = `rgb(${lerp(250, 120, rk) | 0},${lerp(250, 10, rk) | 0},${lerp(250, 20, rk) | 0})`;
+    if (mn > .01) { c.fillStyle = `rgba(120,10,20,${rk})`; c.fillRect(-VW, -VH, VW * 3, VH * 3); }
+    for (const m of mob) {
+      if (m.p <= 0) continue;
+      // Tiefe über die Strichfarbe (hinten blasser), nicht über Transparenz – sonst scheinen die Hinterleute durch
+      const a = m.a, ch = (v, d) => lerp(lerp(250, v, a), d, mn) | 0, ink = `rgb(${ch(38, 8)},${ch(42, 4)},${ch(56, 8)})`;
+      c.strokeStyle = ink;
+      const u = m.s * (1 + .2 * mn), sd = m.seed, pr = k => m.n > k ? clamp(m.p * m.n - k, 0, 1) : clamp(m.fix * (6 - m.n) - (k - m.n), 0, 1); // fehlende Teile wachsen mit fix nach
+      const x = m.x + Math.sin(t * 1.1 + m.ph) * .8 * u + rand(-1, 1) * mn * .9 * u, hipY = m.y + mn * 12 * m.s - 32 * u - Math.abs(Math.sin(t * 7 + m.ph)) * 7 * u * hap.cheer, shY = hipY - 34 * u, hy = shY - 14 * u;
+      const lw = clamp(u * 2.2, 1.6, 10);
+      c.lineWidth = lw;
+      const hp = pr(0);
+      const wv = hap.cheer * (2.25 + .3 * Math.sin(t * 9 + m.ph)); // jubeln: Arme hoch
+      const line = (k, x0, y0, a, L, seed) => { const q = pr(k); c.strokeStyle = k >= m.n ? GOLD : ink; if (q > 0) skLine(c, x0, y0, x0 + Math.sin(a) * L * u, y0 + Math.cos(a) * L * u, seed, q, .8); };
+      line(1, x, shY, 0, 34, sd);
+      line(2, x, shY + 4 * u, -.35 - Math.max(wv, m.arm * (2.3 + Math.sin(t * 11) * .35)), 29, sd + 1);
+      line(3, x, shY + 4 * u, .35 + wv, 29, sd + 2);
+      line(4, x, hipY, -.22, 33, sd + 3);
+      line(5, x, hipY, .22, 33, sd + 4);
+      c.strokeStyle = ink;
+      // Der Kopf deckt alles, was hinter ihm steht
+      c.beginPath(); c.arc(x, hy, 13 * u, -1.6, -1.6 + TAU * hp);
+      if (hp >= 1) { c.fillStyle = paper; c.fill(); }
+      c.stroke();
+      if (hp < 1) continue;
+      c.fillStyle = ink;
+      // Gesicht: Alle Augen folgen dem Mauszeiger
+      const tg = m.look || mouse, dx = tg.x - x, dy = tg.y - hy, d = Math.hypot(dx, dy) || 1, lx = dx / d * 3 * u, ly = dy / d * 2.5 * u;
+      const blink = ((t + sd) % 4.1) < .12;
+      c.lineWidth = lw * .7;
+      for (const sg of [-1, 1]) {
+        const ex = x + sg * 4.6 * u + lx, ey = hy - 1.5 * u + ly;
+        c.beginPath();
+        if (blink) { c.moveTo(ex - 2 * u, ey); c.lineTo(ex + 2 * u, ey); c.stroke(); }
+        else if (mn > .45) { c.fillStyle = '#fff'; c.arc(ex, ey, 2.4 * u, 0, TAU); c.fill(); c.fillStyle = ink; } // leere, weiße Augen
+        else { c.arc(ex, ey, 1.7 * u, 0, TAU); c.fill(); }
+        c.beginPath();
+        const br = (m.brow + mn * 1.1) * (1 - hap.joy) - .45 * hap.joy;
+        c.moveTo(ex + sg * 3.6 * u, ey - 5 * u - br * 2 * u); c.lineTo(ex - sg * 3 * u, ey - 5 * u + br * 2 * u);
+        c.stroke();
+      }
+      const mx = x + lx * .6, my = hy + 6.5 * u + ly * .5;
+      c.beginPath();
+      if (chorusOn) { c.ellipse(mx, my, 2.6 * u, (.6 + 2.4 * (.5 + .5 * Math.sin(t * 19 + m.ph))) * u, 0, 0, TAU); c.fill(); }
+      else if (hap.joy > .5) { c.arc(mx, my - 2 * u, 3.6 * u, .15 * Math.PI, .85 * Math.PI); c.stroke(); } // lächeln
+      else { c.moveTo(mx - 3 * u, my); c.lineTo(mx + 3 * u, my); c.stroke(); }
+    }
+    // Auch Horsts Kopf deckt seine Hinterleute
+    if (H.head && mob.some(m => m.p > 0)) { c.fillStyle = paper; c.beginPath(); c.arc(H.head.x, H.head.y, H.head.r, 0, TAU); c.fill(); }
+  };
+
+  // Hauen hilft nicht: Wer getroffen wird, zerbröselt, malt sich neu – und bringt jemanden mit.
+  let mobHits = 0, hitSaid = false, free = false;
+  onPick = (x, y) => {
+    let best = null, bd = 1e9;
+    for (const m of mob) {
+      if (m.p < 1) continue;
+      const d = Math.hypot(x - m.x, y - (m.y - 50 * m.s));
+      if (d < 44 * m.s + 12 && d / m.s < bd) { bd = d / m.s; best = m; }
+    }
+    if (!best) return false;
+    mobHits++; AU.thud(); cam.shake = 10; burst(best.x, best.y - 55 * best.s, '#262a38', 16, 260);
+    best.p = 0;
+    const born = [best];
+    if (mob.length < 260) {
+      const nb = mk(best.x + pick([-1, 1]) * rand(20, 30) * best.s, best.y + rand(-4, 4) * best.s, best.s, pick([2, 3, 4, 5, 6]), best.a);
+      mob.splice(mob.indexOf(best), 0, nb); born.push(nb);
+    }
+    setTimeout(() => { AU.scratch(600); for (const m of born) tween(m, { p: 1 }, 600, ease.lin); }, 450);
+    if (free && !hitSaid) { hitSaid = true; quip(A2.hit); }
+    return true;
+  };
+
+  await H.walkTo(hx0, gy, 300);
+  H.face = 1; H.pose = 'idle'; H.brow = .7;
   await say(T.finale.forNow);
+  H.pose = 'cross'; H.mouth = 'grin'; H.brow = .5;
+  await say(A2.notAlone);
+  // Erst kratzt es dreimal einzeln, dann steht plötzlich das ganze Blatt voll
+  G.army = true;
+  try { const st = JSON.parse(localStorage.getItem('horst') || '{}'); st.met = 1; localStorage.setItem('horst', JSON.stringify(st)); } catch (e) {}
+  const crowd = mob.filter(m => m !== one).sort(() => Math.random() - .5);
+  crowd.unshift(one);
+  crowd.forEach((m, i) => setTimeout(() => {
+    if (i < 3) AU.scratch(350);
+    tween(m, { p: 1 }, i < 3 ? 400 : 500, ease.lin);
+  }, i < 3 ? i * 560 : 1750 + Math.random() * 1200));
+  setTimeout(() => AU.scratch(1500), 1750);
+  await wait(3500);
+  AU.boom(); cam.shake = 16;
+  await wait(900);
+  H.pose = 'idle'; H.mouth = 'frown'; H.brow = .7;
+  await say(A2.everywhere);
   H.pose = 'point';
+  tween(one, { arm: 1 }, 350);
+  await say(A2.oneArm);
+  tween(one, { arm: 0 }, 500);
+  H.pose = 'idle';
+  if (mobHits) { hitSaid = true; H.pose = 'shrug'; await say(A2.hit); }
+  H.pose = 'point'; H.brow = 1;
   await say(T.finale.nextTime);
+  // Zwei Ausgänge. Einer davon ist keiner.
+  H.pose = 'cross'; free = true;
+  const outs = $('#outs'), sorry = $('#sorry'), dunno = $('#dunno');
+  sorry.textContent = T.ui.sorry; dunno.textContent = T.ui.dunno;
+  dunno.style.cssText = ''; dunno.hidden = false; outs.hidden = false;
+  quip(A2.choose);
+  let lastChorus = 0, nagged = false, warned = false;
+  const tOuts = performance.now();
+  // Alle sagen es gleichzeitig – die Blase hängt an Horsts Kopf, damit sie auch im Zoom richtig sitzt
+  const chorus = () => {
+    const now = performance.now();
+    if (now - lastChorus < 5500) return;
+    lastChorus = now; chorusOn = true; cam.shake = 8; AU.boom();
+    bub.classList.add('on'); H.talking = true;
+    typeInto(bubT, A2.chorus, 'h', false).then(ok => {
+      H.talking = false;
+      if (!ok) { chorusOn = false; return; }
+      const tok = bubT._tok;
+      setTimeout(() => { chorusOn = false; if (bubT._tok === tok) bub.classList.remove('on'); }, 2800);
+    });
+  };
+  const near = e => {
+    // Abstand zum Rand des Knopfs: ab 300 px wird es ungemütlich, 40 px davor ist die Drohung voll da
+    const r = dunno.getBoundingClientRect();
+    const d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+    const k = clamp(1 - (d - 40) / 260, 0, 1);
+    G.menace = k;
+    if (k > .3) { if (!warned) { warned = true; lastChorus = performance.now(); H.pose = 'point'; H.brow = 1; quip(A2.warn); } else chorus(); }
+  };
+  G.menace = 0;
+  // Je näher am Knopf, desto näher an Horsts Gesicht: Zoom, feuerrote Augen, Zittern. Mit Abstand klingt alles wieder ab.
+  const follow = setInterval(() => {
+    menace = lerp(menace, G.menace, G.menace > menace ? .12 : .06);
+    if (menace < .004 && !G.menace) menace = 0;
+    const e = menace * menace * (3 - 2 * menace);
+    cam.z = lerp(1, 4.4, e);
+    if (H.head) { cam.x = lerp(VW / 2, H.head.x, e); cam.y = lerp(VH / 2, H.head.y - 3 * H.s, e); }
+    H.fire = clamp((menace - .2) / .6, 0, 1);
+    if (menace > .05) { H.brow = lerp(.7, 1.7, menace); H.mouth = 'frown'; H.look = H.head ? { x: H.head.x, y: H.head.y } : null; }
+    else H.look = null;
+    if (menace > .3) cam.shake = Math.max(cam.shake, menace * 3.5);
+  }, 30);
+  const pulse = setInterval(() => { if (menace > .25) AU.heart(.15 + .35 * menace); }, 560);
+  // Die Dunkelheit kriecht von den Rändern herein
+  hookFront = c => {
+    if (menace < .01) return;
+    const gr = c.createRadialGradient(cam.x, cam.y, VH * .22 / cam.z, cam.x, cam.y, Math.max(VW, VH) * .72 / cam.z);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${.92 * menace})`);
+    c.fillStyle = gr; c.fillRect(-VW, -VH, VW * 3, VH * 3);
+  };
+  addEventListener('pointermove', near); addEventListener('pointerdown', near);
+  const nag = setInterval(() => { if (!nagged && performance.now() - tOuts > 18000 && !chorusOn && !bub.classList.contains('on')) { nagged = true; quip(A2.nag); } }, 1000);
+  const choice = await new Promise(r => { sorry.onclick = () => r('sorry'); dunno.onclick = () => r('over'); });
+  removeEventListener('pointermove', near); removeEventListener('pointerdown', near); clearInterval(nag); clearInterval(pulse);
+  outs.hidden = true; sorry.onclick = dunno.onclick = null; onPick = null; G.menace = 0; chorusOn = false;
+  if (choice === 'over') {
+    // Falscher Knopf: zurück an den Galgen, diesmal endgültig
+    clearInterval(follow); menace = 0; hookFront = hookBack = null; H.fire = 0; H.look = null; H.hidden = true;
+    bub.classList.remove('on'); cam.x = VW / 2; cam.y = VH / 2; cam.z = 1; cam.shake = 34;
+    AU.music(null); AU.boom(); AU.snap();
+    props.length = 0; BG.to(2, 350);
+    const du = new Sketch(DU, { x: VW / 2 - 30 * g, y: VH * .74, s: g, color: '#f2f0e2', lw: Math.max(3, g * 2.2) });
+    du.parts.forEach(p => p.prog = 1);
+    props.push(du);
+    // Die Arme der Figur fuchteln im Takt der Spielerhände, wie in Akt 3
+    du.parts[6].piv = du.parts[7].piv = [70, -128];
+    hookBack = () => { du.parts[6].a = FX.swing(0); du.parts[7].a = FX.swing(1); };
+    FX.start(); FX.dread = 1; FX.noose = true; FX.arms = [true, true];
+    await wait(2600);
+    const ov = $('#over');
+    ov.innerHTML = `<h2>${T.over.title}</h2><p>${T.over.sub}</p><button>${T.over.again}</button>`;
+    ov.hidden = false; AU.thud();
+    ov.querySelector('button').onclick = () => location.reload();
+    return 'over';
+  }
+  // ---- Happy End ----
+  bubT._tok = (bubT._tok || 0) + 1; bub.classList.remove('on'); H.talking = false; // angefangene Sprechblase abräumen
+  await wait(600); // eine eventuelle Drohung klingt erst ab
+  clearInterval(follow); menace = 0; H.fire = 0; H.look = null; cam.x = VW / 2; cam.y = VH / 2; cam.z = 1;
+  // Alle jubeln
+  const party = ['#e8334f', '#ffc928', '#4a8f6c', '#3b82d6', '#ff5be0'];
+  tween(hap, { joy: 1, cheer: 1 }, 350);
+  H.pose = 'idle'; H.brow = -.3; H.mouth = 'o';
+  for (let i = 0; i < 9; i++) setTimeout(() => { burst(rand(.08, .92) * VW, gy - rand(60, 190) * s, pick(party), 18, 300); if (i % 3 === 0) AU.good(); }, i * 230);
+  await wait(3000);
+  H.pose = 'shrug'; H.brow = .2; H.mouth = 'flat';
+  await say(A2.sorry);
+  tween(hap, { cheer: 0 }, 700);
+  // Horst repariert den Einarmigen eigenhändig …
+  H.pose = 'idle'; H.hold = 'pen';
+  await H.walkTo(one.x - 36 * s, gy, 300);
+  H.face = 1; H.reachPt = { x: one.x + 6 * one.s, y: one.y - 58 * one.s };
+  await wait(300);
+  AU.scratch(1000);
+  await tween(one, { fix: 1 }, 1000, ease.lin);
+  H.reachPt = null; H.hold = null; AU.good(); burst(one.x + 12 * one.s, one.y - 55 * one.s, GOLD, 14, 200);
+  await wait(900);
+  // … und dann werden alle ganz: Die fehlenden Teile wachsen golden nach, von Horst aus in einer Welle
+  const motes = Array.from({ length: 70 }, () => ({ x: rand(0, VW), y: rand(0, VH), r: rand(1.5, 4), ph: rand(0, TAU), v: rand(8, 26) }));
+  hookFront = (c, t, dt) => {
+    if (hap.glow < .01) return;
+    const gr = c.createRadialGradient(VW / 2, VH * .25, 0, VW / 2, VH * .25, Math.max(VW, VH) * .8);
+    gr.addColorStop(0, `rgba(255,214,120,${.38 * hap.glow})`); gr.addColorStop(1, 'rgba(255,214,120,0)');
+    c.fillStyle = gr; c.fillRect(-VW, -VH, VW * 3, VH * 3);
+    c.fillStyle = '#ffc928';
+    for (const m of motes) {
+      m.y -= m.v * dt; if (m.y < -10) { m.y = VH + 10; m.x = rand(0, VW); }
+      c.globalAlpha = hap.glow * (.4 + .35 * Math.sin(t * 2 + m.ph));
+      c.beginPath(); c.arc(m.x + Math.sin(t + m.ph) * 12, m.y, m.r, 0, TAU); c.fill();
+    }
+    c.globalAlpha = 1;
+  };
+  tween(hap, { glow: 1 }, 3000);
+  const rest = mob.filter(m => m !== one && m.n < 6 && m.p > 0).sort((a, b) => Math.hypot(a.x - one.x, a.y - one.y) - Math.hypot(b.x - one.x, b.y - one.y));
+  rest.forEach((m, i) => setTimeout(() => {
+    tween(m, { fix: 1 }, 800, ease.lin);
+    if (i % 4 === 0) AU.scratch(300);
+    if (i % 9 === 0) AU.good();
+  }, 200 + i * 38));
+  await H.walkTo(hx0, gy, 240);
+  H.face = 1;
+  await wait(Math.max(0, 200 + rest.length * 38 - 800) + 1300);
+  tween(hap, { cheer: 1 }, 500);
+  for (let i = 0; i < 6; i++) setTimeout(() => { burst(rand(.08, .92) * VW, gy - rand(60, 190) * s, pick(party), 18, 300); if (i % 2 === 0) AU.good(); }, i * 260);
+  H.brow = -.3; H.mouth = 'o';
+  // Die Nächststehenden scharen sich um Horst …
+  const crew = mob.filter(m => m.p > 0).sort((a, b) => Math.hypot(a.x - hx0, (a.y - gy) * 2.5) - Math.hypot(b.x - hx0, (b.y - gy) * 2.5)).slice(0, 9);
+  crew.forEach((m, i) => {
+    mob.splice(mob.indexOf(m), 1); mob.push(m); // nach vorn holen
+    tween(m, { x: hx0 + (i - (crew.length - 1) / 2) * 15 * s + rand(-2, 2) * s, y: gy + (i % 2 ? 9 : 2) * s, s: s * .82, a: 1 }, 900);
+  });
+  await wait(1100);
+  // … und lassen ihn hochleben wie eine Mannschaft ihren Trainer: Horst liegt waagerecht auf ihren Händen
+  // und wird rücklings in die Luft geworfen, Arme und Beine rudern.
+  const LIE = -Math.PI / 2, yHands = gy - 22 * s; // Drehpunkt liegt 50 Einheiten über H.y: Rücken auf Höhe der hochgereckten Hände
+  H.pose = 'up'; AU.whoosh();
+  await Promise.all([tween(H, { y: yHands, rot: LIE }, 450, ease.out), tween(H, { x: hx0 }, 450)]);
+  let tossing = true;
+  const flail = ['up', 'shrug', 'carry', 'angry'];
+  const tossLoop = (async () => {
+    for (let n = 0; tossing; n++) {
+      AU.whoosh(); H.mouth = n ? 'grin' : 'o'; H.brow = n ? -.3 : -.6; H.pose = flail[n % flail.length];
+      tween(H, { rot: LIE + (n % 2 ? 1 : -1) * rand(.12, .3) }, 500);
+      await tween(H, { y: yHands - rand(125, 170) * s }, 500, ease.out);
+      H.pose = flail[(n + 2) % flail.length];
+      tween(H, { rot: LIE }, 440);
+      await tween(H, { y: yHands }, 440, ease.in);
+      AU.thud(); cam.shake = 5;
+      if (n % 2 === 0) burst(H.x, yHands - 50 * s, pick(party), 14, 260);
+      await wait(110);
+    }
+  })();
+  await wait(4600);
+  // Selbst jetzt noch: Horst bleibt Horst
+  H.brow = 1; cam.shake = 10;
+  await say(A2.out, { hold: 2200 });
+  tossing = false; await tossLoop;
+  H.rot = 0;
+  hookFront = null;
 }
 
 // =====================================================================
@@ -882,7 +1183,7 @@ async function credits() {
   const C = T.credits;
   AU.music('end'); document.title = C.title;
   const el = $('#credits'), roll = el.querySelector('.roll');
-  roll.innerHTML = `<h2>Hangman</h2><div class="name">${C.film}</div>`
+  roll.innerHTML = `<h2>Hangman</h2><div class="name">${C.by}</div>`
     + C.rows(touch).map(([r, n]) => `<div class="role">${r}</div><div class="name">${n}</div>`).join('')
     + `<div class="note">${C.note1}</div>`
     + `<div class="note">${C.note2(G.wrong)}</div>`;
@@ -914,7 +1215,7 @@ async function boot() {
   const bt = $('#bootText'), note = $('#bootNote'), start = $('#start');
   const text = T.boot.text;
   for (let i = 0; i <= text.length; i++) { bt.textContent = text.slice(0, i) + '█'; await wait(text[i] === '\n' ? 90 : 14); }
-  if (G.visits > 1) note.textContent = T.boot.visit(G.visits);
+  if (G.visits > 1) note.textContent = T.boot.visit(G.visits) + (st.met ? ' ' + T.boot.met : '');
   start.hidden = false; start.focus();
   await new Promise(r => start.onclick = r);
   AU.init(); AU.blip();
@@ -926,7 +1227,7 @@ async function boot() {
   if (skipTo <= 2) await act2();
   if (skipTo <= 3) await act3();
   if (skipTo <= 4) await act4(); else { card.classList.add('out'); await wait(850); card.className = ''; H.hidden = false; H.x = VW / 2; H.y = VH; H.s = VH * .006; }
-  if (skipTo <= 5) await finale();
+  if (skipTo <= 5 && await finale() === 'over') return; // Game Over: kein Abspann
   await credits();
 }
 boot();

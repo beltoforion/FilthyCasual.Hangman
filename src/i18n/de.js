@@ -6,7 +6,7 @@ export default {
 
   ui: {
     meter: 'Horsts Wut', submit: 'An die Tafel', placeholder: 'dein geheimes Wort',
-    exit: 'Spiel beenden', start: 'Spiel starten',
+    exit: 'Spiel beenden', start: 'Spiel starten', sorry: 'Tut mir echt leid', dunno: 'War doch nur ein Spiel',
     soundOn: 'Ton: an', soundOff: 'Ton: aus', fsOn: 'Vollbild: an', fsOff: 'Vollbild: aus',
   },
   keyRows: ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM'],
@@ -21,6 +21,7 @@ export default {
     fsin: 'Vollbild. Jetzt gibt es nur noch dich und mich. Gemütlich.',
     fsout: 'Vollbild verlassen? Fluchtversuch notiert.',
   },
+  tabArmy: 'Wir warten.',
   tabAway: ['Komm zurück, Feigling', 'Horst wartet.', 'Ich seh dich im anderen Tab'],
   idle: ['Hallo? Schläfst du? Ich hänge hier nicht ewig rum. Haha. Verstehst du.', 'Nimm dir Zeit. Ich hab ja sonst nichts. Wortwörtlich nichts.', 'Wenn du noch länger wartest, radiert mich jemand weg.'],
 
@@ -111,7 +112,7 @@ export default {
     good: ['Ha! %.', '% ist drin. Natürlich.', 'Treffer. Ich bin gut.'],
     bad: ['Kein %? Egal. Ich male trotzdem.', 'Daneben. Stört mich nicht. Ich male.', 'Falsch! Na und?'],
     reveal: w => `„${w}“. Das war dein Wort? ${w.length <= 5 ? 'Kurz. Wie deine Aufmerksamkeitsspanne.' : 'Ambitioniert. Hat trotzdem nicht geholfen.'}`,
-    portrait: 'Und da hängst du. Sieh dich an. Gut getroffen, oder? Besonders die Nase.',
+    portrait: 'Und da hängst du. Kein einziges Mal gewischt. Du hast einfach zugesehen. Wie immer.',
     redrawn: n => `Du hast dich ${n} Mal weggewischt. Ich hab dich ${n} Mal nachgemalt. Rate, wer von uns mehr Ausdauer hat.`,
     howFeel: 'Na? Wie fühlt sich das an? Du musst nicht antworten. Kannst du ja gerade auch nicht.',
     noPull: 'Keine Sorge. Ich lass dich nicht hängen. Ich bin nicht wie du.',
@@ -141,23 +142,35 @@ export default {
 
   finale: {
     prize: 'Dein Preis: ein Galgen. Selbstgemalt. Mit Liebe.',
-    tryIt: touch => touch ? 'Und das Beste: Dein Finger darf ihn ausprobieren. Ich hab ihm einen Zeiger gemalt.' : 'Und das Beste: Du darfst ihn ausprobieren.',
-    fits: 'Passt wie angegossen.',
+    tryIt: touch => touch ? 'Keine Angst, nicht für dich. Du hattest deinen. Der hier ist für deinen Finger. Ich hab ihm einen Zeiger gemalt.' : 'Keine Angst, nicht für dich. Du hattest deinen. Der hier ist für deinen Komplizen.',
+    fits: touch => touch ? 'Der hat schließlich getippt. Passt wie angegossen.' : 'Der hat schließlich geklickt. Passt wie angegossen.',
     exit: touch => touch ? 'Da unten rechts ist übrigens der Ausgang. Zieh deinen Zeiger ruhig hin.' : 'Da unten rechts ist übrigens der Ausgang. Klick ihn ruhig an.',
     strain: ['Na? Seil zu kurz?', 'Zappeln hilft nicht. Hab ich auch probiert.', 'Streck dich ruhig. Sieht würdevoll aus.'],
-    awkward: 'Unangenehm, oder? An einem Seil zu hängen, während jemand zuschaut und Buchstaben rät.',
     secs: n => `Das waren ${n} Sekunden. Ich hatte ein ganzes Spiel.`,
     human: 'Na gut. Ich bin kein Unmensch. Ich bin ja nicht mal ein Mensch.',
     pickUp: 'Heb deinen Zeiger auf. Wir sind fertig miteinander.',
-    forNow: 'Fürs Erste. Ich wohne jetzt hier. Ich weiß, wo dein Tab liegt.',
+    pickNag: 'Na los. Er liegt da unten.',
+    forNow: 'Fürs Erste. Ich wohne jetzt hier.',
+    army: {
+      notAlone: 'Und ich wohne nicht allein.',
+      everywhere: 'Das sind alle, die je an einen Galgen gemalt wurden. Die meisten sind nie fertig geworden.',
+      oneArm: 'Der da hat nur einen Arm. Das Wort war ARMPROTHESE.',
+      hit: 'Hau ruhig. Für jeden wachsen zwei nach.',
+      choose: 'Du darfst jetzt gehen. Such dir eine Tür aus.',
+      warn: 'Ich versichere dir: Den willst du nicht drücken.',
+      chorus: 'Ich würde das nicht tun.',
+      nag: 'Wir haben Zeit. Alle.',
+      sorry: 'Ja, ja, schon gut.',
+      out: 'Jetzt raus hier!',
+    },
     nextTime: 'Und beim nächsten Mal fragst du vorher, wie die Figur heißt.',
   },
 
   credits: {
     title: 'Horst war hier',
-    film: 'Ein Film von Horst',
+    by: 'Ein Film von Horst',
     rows: touch => [['Regie', 'Horst'], ['Hauptrolle', 'Horst'], ['Stunts', 'Horst, anfangs ohne Beine'], ['Henker', 'Du'], ['Gehängt', touch ? 'Dein Zeigefinger' : 'Dein Mauszeiger'],
-      ['Stift', 'In liebevoller Erinnerung'], ['Galgen', 'Umgetreten von Horst'], ['Tastatur', 'Lebt jetzt frei im Nichts'], ['Moralische Überlegenheit', 'Horst'], ['Entschuldigung', 'Abgelehnt']],
+      ['Stift', 'In liebevoller Erinnerung'], ['Galgen', 'Umgetreten von Horst'], ['Komparsen', 'Detlef, Detlef, Detlef u. v. a.'], ['Tastatur', 'Lebt jetzt frei im Nichts'], ['Moralische Überlegenheit', 'Horst'], ['Entschuldigung', 'Abgelehnt. Später angenommen.'], ['Reparaturen', 'Horst']],
     note1: 'Bei dieser Produktion wurde kein Strichmännchen aufgehängt. Nicht aus Mangel an Versuchen.',
     note2: n => `Zu Schaden kamen: ${n} falsch geratene Buchstaben und ein Bleistift.`,
     verdict: {
@@ -166,7 +179,7 @@ export default {
       efficient: 'Urteil: Effizient. Das macht es schlimmer. Du wusstest genau, was du tust.',
       normal: 'Urteil: Schuldig im Sinne der Anklage. Bewährung unter Horsts Aufsicht.',
     },
-    alive: 'Horst lebt.',
+    alive: 'Horst lebt. Die anderen auch.',
     wrong: 'Falsch geraten', hits: 'Horst gehauen',
     wiped: 'Kreide weggewischt', crumbs: n => `${n} Krümel`,
     time: 'Verschwendete Lebenszeit', mins: n => `${n} Min.`,
@@ -175,9 +188,12 @@ export default {
     remembers: 'Er merkt sich das.',
   },
 
+  over: { title: 'GAME OVER!', sub: 'Horst hat dich gewarnt.', again: 'Nochmal von vorn' },
+
   boot: {
     text: 'HANGMAN.EXE  v1.0  (c) 1987\n\nEin harmloses Wortspiel.\nKeine Überraschungen.\nKeine Figuren kommen zu Schaden.\n\nBereit.',
     visit: n => n === 2 ? 'Du schon wieder. — H.' : `Besuch Nr. ${n}. Du lernst es nicht, oder? — H.`,
+    met: 'Und die anderen.',
     skip: { k: 'Abkürzung', h: 'Feigling', p: 'Du hast vorgespult. Horst hat es gesehen.' },
   },
 };
