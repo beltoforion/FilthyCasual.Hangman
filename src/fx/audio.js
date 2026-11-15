@@ -96,6 +96,7 @@ export const AU = (() => {
     steal() { tone(520, .07, 'square', .08); tone(780, .07, 'square', .08, 0, .07); tone(1040, .1, 'square', .08, 0, .14); },
     glitch() { for (let i = 0; i < 9; i++) tone(100 + Math.random() * 1800, .04, 'square', .06, 0, i * .035); },
     scratch(ms) { const n = Math.max(1, Math.round(ms / 90)); for (let i = 0; i < n; i++) noise(.08, .07, 2600 + Math.random() * 1800, 3, i * .09); },
+    creak() { tone(150, .55, 'sawtooth', .05, 1.6); tone(210, .4, 'sawtooth', .035, .7, .18); noise(.5, .06, 700, 5); },
     wipe() { noise(.12, .05, 900, .6); },
     // Herzschlag: bumm-bumm, gap = Abstand zum zweiten Schlag (0 = nur einer)
     heart(vol = .3, gap = .22) { tone(62, .17, 'sine', vol, .55); if (gap) tone(54, .15, 'sine', vol * .75, .55, gap); },

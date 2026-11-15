@@ -15,7 +15,7 @@ npm run preview    # dist/ lokal testen
 
 Standard ist Deutsch. Englisch über `?lang=en`, z. B. `http://localhost:5173/?lang=en`.
 Alle Texte liegen in `src/i18n/de.js` und `src/i18n/en.js` (gleiche Schlüssel).
-Zum Testen springt `#2` … `#6` direkt in einen Akt, z. B. `?lang=en#4`.
+Zum Testen springt `#2` … `#6` (oder `#act3`, `#finale` …) nach dem Vorspann direkt in eine Szene, z. B. `?lang=en#4`.
 
 ## VS Code
 
@@ -27,20 +27,47 @@ Unter „Ausführen und Debuggen“ (F5):
 
 ## Struktur
 
+Das Spiel ist eine Folge von **Szenen**, die eine Regie nacheinander abspielt.
+Jede Szene ist eine Datei in `src/scenes/` und beschreibt sich selbst (Titelkarte, Hintergrund, Musik,
+Spielfläche) und ihren Ablauf. Wie man eine neue Szene einbaut: [`src/scenes/README.md`](src/scenes/README.md).
+
 ```
-index.html        Einstiegspunkt (HTML)
+index.html          Einstiegspunkt (HTML)
 src/
-  main.js         JS-Entry, bindet CSS + Spiel ein
-  i18n/           Texte: de.js, en.js, index.js (Sprachwahl)
-  js/
-    game.js       Regie, Spiellogik, Akte
-    horst.js      Figur, Skizzen-Renderer, Tweens, Helfer
-    bg.js         Hintergründe (Fragment-Shader)
-    audio.js      Synthetischer Sound
-    fx.js         Rollentausch: weiche Knie, Atemnot, Hände, Blut
+  main.js           JS-Entry: initialisiert alles und startet die Regie
+  core/             Grundgerüst
+    director.js     Regie: spielt die Szenen ab, Sprünge, Titelkarten
+    scope.js        Aufräumen von Listenern und Timern pro Szene
+    state.js        Spielstand über Szenen hinweg
+    input.js        Zeiger, Tastatur, Eingabe-Haken
+    view.js         Welt- und Fensterkoordinaten
+    util.js         Mathe, Zufall, wait, tween
+    store.js        localStorage (Horsts Gedächtnis)
+    dom.js, skip.js DOM-Elemente, Überspringen
+  gfx/              Zeichnen
+    stage.js        Bühne: Bildschleife, Kamera, Ebenen, Partikel
+    sketch.js       Wackelstriche und Skizzen aus Teilen
+    shapes.js       Galgen und Porträt als Strichdaten
+    face.js         Strichmännchen-Gesicht (Horst und Armee)
+    items.js        Bleistift, Schwamm, Mauszeiger
+    bg.js           Hintergründe (Fragment-Shader)
+    palette.js      Farben
+  actors/horst.js   Horst: Zustand, Laufen, Posen, Zeichnung
+  fx/
+    audio.js        Synthetischer Sound
+    choke.js        Rollentausch: weiche Knie, Atemnot, Hände, Blut
+  ui/               Oberfläche
+    voice.js        Sprechblase und SYSTEM-Zeile
+    hud.js          Wort, Tastatur, Wutmesser, Wort-Eingabe
+    card.js         Titelkarten
+    gags.js         Sprüche zu Fenster, Tab, Rechtsklick, Leerlauf
+    controls.js     Ton/Vollbild, statische Texte
+  scenes/           Die Szenen, Reihenfolge in index.js
+    boot.js, act1.js, act2.js, act3/, act4.js, finale/, credits.js, gameover.js
+  i18n/             Texte: de.js, en.js, index.js (Sprachwahl)
   styles/main.css
-public/           Statische Dateien, werden unverändert nach dist/ kopiert
-docs/             Projektnotizen (prompt.txt)
-.vscode/          Start- und Task-Konfiguration
-dist/             Build-Ausgabe (nicht im Repo)
+public/             Statische Dateien, werden unverändert nach dist/ kopiert
+docs/               Projektnotizen (prompt.txt)
+.vscode/            Start- und Task-Konfiguration
+dist/               Build-Ausgabe (nicht im Repo)
 ```

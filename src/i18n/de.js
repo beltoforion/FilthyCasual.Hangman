@@ -6,7 +6,7 @@ export default {
 
   ui: {
     meter: 'Horsts Wut', submit: 'An die Tafel', placeholder: 'dein geheimes Wort',
-    exit: 'Spiel beenden', start: 'Spiel starten', sorry: 'Tut mir echt leid', dunno: 'War doch nur ein Spiel',
+    exit: 'Spiel beenden', start: 'Spiel starten', sorry: 'Tut mir echt leid', dunno: 'War doch nur ein Spiel', dontDoIt: 'Tue es nicht!',
     soundOn: 'Ton: an', soundOff: 'Ton: aus', fsOn: 'Vollbild: an', fsOff: 'Vollbild: aus',
   },
   keyRows: ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM'],
@@ -56,10 +56,10 @@ export default {
     sysPen2: 'Das WAR mein Stift.',
     neck: 'Und das war mein Hals. Wir sind quitt. Nein. Sind wir nicht.',
     rules: 'Neue Regeln. MEINE Regeln.',
-    card: { k: 'Zweiter Akt', h: 'Der Dieb', p: 'In dem Horst sich nimmt, was ihm zusteht. Zum Beispiel dein E.' },
   },
 
   act2: {
+    card: { k: 'Zweiter Akt', h: 'Der Dieb', p: 'In dem Horst sich nimmt, was ihm zusteht. Zum Beispiel dein E.' },
     word: 'STRICHMENSCHENRECHTE',
     intro1: 'Du willst raten? Rate. Aber die Buchstaben gehören jetzt MIR.',
     intro2: 'Kleiner Tipp: Wenn ich einen hab, musst du mich schon erwischen.',
@@ -81,10 +81,10 @@ export default {
     outro2: 'Artikel 1: Die Würde des Strichmännchens ist unausradierbar.',
     hits: n => n ? `Du hast mich übrigens ${n} Mal gehauen. Ich führe Buch.` : 'Und du hast mich kein einziges Mal gehauen. Verdächtig. Was planst du?',
     swap: 'Weißt du, was dir fehlt? Perspektive. Komm, wir tauschen.',
-    card: { k: 'Dritter Akt', h: 'Rollentausch', p: 'In dem du erfährst, wie sich Kreide anfühlt.' },
   },
 
   act3: {
+    card: { k: 'Dritter Akt', h: 'Rollentausch', p: 'In dem du erfährst, wie sich Kreide anfühlt.' },
     intro: 'Denk dir ein Wort aus und tipp es ein. Ich guck nicht. Ehrenwort.',
     length: 'Vier bis vierzehn Buchstaben. Nur Buchstaben. Ist das so schwer?',
     horst: 'HORST? Mein eigener Name? Das ist entweder eine Liebeserklärung oder eine Drohung.',
@@ -118,10 +118,10 @@ export default {
     noPull: 'Keine Sorge. Ich lass dich nicht hängen. Ich bin nicht wie du.',
     breathe: 'Atme ruhig durch. Du wirst die Luft gleich brauchen.',
     worse: 'Ich will was viel Schlimmeres. Ich will, dass du etwas SAGST.',
-    card: { k: 'Vierter Akt', h: 'Das letzte Wort', p: 'In dem Buchstaben Angst vor dir haben. Zu Recht.' },
   },
 
   act4: {
+    card: { k: 'Vierter Akt', h: 'Das letzte Wort', p: 'In dem Buchstaben Angst vor dir haben. Zu Recht.' },
     word: 'ENTSCHULDIGUNG',
     intro1: 'Letzte Runde. Ein Wort. MEIN Wort.',
     intro2: 'Die Tastatur hab ich freigelassen. Fang dir deine Buchstaben selbst.',
@@ -150,14 +150,14 @@ export default {
     human: 'Na gut. Ich bin kein Unmensch. Ich bin ja nicht mal ein Mensch.',
     pickUp: 'Heb deinen Zeiger auf. Wir sind fertig miteinander.',
     pickNag: 'Na los. Er liegt da unten.',
-    forNow: 'Fürs Erste. Ich wohne jetzt hier.',
+    forNow: 'Übrigens: Ich wohne jetzt hier.',
     army: {
       notAlone: 'Und ich wohne nicht allein.',
       everywhere: 'Das sind alle, die je an einen Galgen gemalt wurden. Die meisten sind nie fertig geworden.',
-      oneArm: 'Der da hat nur einen Arm. Das Wort war ARMPROTHESE.',
+      oneArm: 'Der da hat nur einen Arm. Sein Wort war „Armprothese“.',
       hit: 'Hau ruhig. Für jeden wachsen zwei nach.',
       choose: 'Du darfst jetzt gehen. Such dir eine Tür aus.',
-      warn: 'Ich versichere dir: Den willst du nicht drücken.',
+      warn: 'Ich versichere dir: Durch die willst du nicht gehen.',
       chorus: 'Ich würde das nicht tun.',
       nag: 'Wir haben Zeit. Alle.',
       sorry: 'Ja, ja, schon gut.',

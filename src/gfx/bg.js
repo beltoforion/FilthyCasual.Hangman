@@ -102,7 +102,9 @@ void main(){
     if (gl) gl.viewport(0, 0, cv.width, cv.height);
   }
 
+  // Überblenden zu Szene id. Ist sie schon Ziel (oder bereits zu sehen), passiert nichts.
   function to(id, ms = 1200) {
+    if (id === b && (dur || a === b)) return;
     if (dur) a = b;
     if (ms <= 20) { a = b = id; m = 0; dur = 0; return; }
     b = id; m = 0.0001; t0 = performance.now(); dur = ms;

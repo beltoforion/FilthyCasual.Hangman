@@ -1,7 +1,7 @@
 // Körperreaktionen des Spielers im Rollentausch:
 // weiche Knie, sobald der Galgen wächst – Atemnot, sobald der Kopf in der Schlinge steckt.
 import { AU } from './audio.js';
-import { clamp, lerp, rand } from './horst.js';
+import { clamp, lerp, rand } from '../core/util.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? .3 : 1;
 const root = document.documentElement.style;
@@ -99,30 +99,29 @@ function drawHands(t, ch, raise) { // t: aufintegrierte Phase, raise: [links, re
   const c = hc; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
   const U = Math.min(H, W * 1.6) * .042;
   const weak = clamp((ch - .82) / .18, 0, 1);              // kurz vor Schluss erlahmen die Arme
-  const sp = 1; // das Tempo steckt schon in der Phase t
   c.lineCap = c.lineJoin = 'round';
   for (const side of [-1, 1]) {
     const up = raise[side < 0 ? 0 : 1] * (1 - .3 * weak);
     if (up < .01) continue;
     const ph = side < 0 ? 0 : 2.4, amp = .3 + 1.15 * ch;
     const ex = W / 2 + side * W * .3, ey = H + U * 5;      // Ellbogen, außerhalb des Bildes
-    const wx = W / 2 + side * W * (.2 + .09 * Math.sin(t * sp * .53 + ph)) + Math.sin(t * sp * 1.31 + ph * 2) * U * 2.4 * amp
+    const wx = W / 2 + side * W * (.2 + .09 * Math.sin(t * .53 + ph)) + Math.sin(t * 1.31 + ph * 2) * U * 2.4 * amp
       + (Math.random() - .5) * U * .25 * ch;
-    const wy = H * (1.08 - up * (.5 + .15 * Math.sin(t * sp * .71 + ph * 1.7))) + Math.cos(t * sp * 1.9 + ph) * U * 1.6 * amp;
-    const a = Math.atan2(wy - ey, wx - ex) + Math.sin(t * sp * 1.13 + ph) * .4 - side * .12;
+    const wy = H * (1.08 - up * (.5 + .15 * Math.sin(t * .71 + ph * 1.7))) + Math.cos(t * 1.9 + ph) * U * 1.6 * amp;
+    const a = Math.atan2(wy - ey, wx - ex) + Math.sin(t * 1.13 + ph) * .4 - side * .12;
     const ca = Math.cos(a), sa = Math.sin(a), P = (x, y) => [wx + x * ca - y * sa, wy + x * sa + y * ca];
     // Striche: [von, bis, Breite] – erst dunkel und breiter (Kontur), dann hautfarben
     const L = [[[ex, ey], [wx, wy], U * 2.5], [P(0, 0), P(U * 1.9, 0), U * 3.1]];
     const joints = [];
     for (let i = 0; i < 4; i++) {
-      const open = .5 + .5 * Math.sin(t * sp * 1.7 + ph + i * .5), th = (i - 1.5) * side * (.1 + .17 * open);
+      const open = .5 + .5 * Math.sin(t * 1.7 + ph + i * .5), th = (i - 1.5) * side * (.1 + .17 * open);
       const b = P(U * 2.5, (i - 1.5) * side * U * .82), l1 = U * (i === 1 ? 1.75 : i === 3 ? 1.25 : 1.55), l2 = l1 * .85;
       const a1 = a + th, a2 = a1 - side * (1 - open) * 1.15;
       const m = [b[0] + Math.cos(a1) * l1, b[1] + Math.sin(a1) * l1], e = [m[0] + Math.cos(a2) * l2, m[1] + Math.sin(a2) * l2];
       L.push([b, m, U * .8], [m, e, U * .72]); joints.push([m, a1], [b, a1]);
     }
     { // Daumen, zur Bildmitte hin
-      const open = .5 + .5 * Math.sin(t * sp * 1.4 + ph + 2), b = P(U * .7, -side * U * 1.35);
+      const open = .5 + .5 * Math.sin(t * 1.4 + ph + 2), b = P(U * .7, -side * U * 1.35);
       const a1 = a - side * (1.05 - .35 * open), a2 = a1 + side * (.25 + (1 - open) * .7);
       const m = [b[0] + Math.cos(a1) * U * 1.3, b[1] + Math.sin(a1) * U * 1.3], e = [m[0] + Math.cos(a2) * U * 1.05, m[1] + Math.sin(a2) * U * 1.05];
       L.push([b, m, U * .95], [m, e, U * .82]); joints.push([m, a1]);

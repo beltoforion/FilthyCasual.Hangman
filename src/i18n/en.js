@@ -6,7 +6,7 @@ export default {
 
   ui: {
     meter: "Horst's Rage", submit: 'Chalk it up', placeholder: 'your secret word',
-    exit: 'Quit game', start: 'Start game', sorry: "I'm really sorry", dunno: 'It was only a game',
+    exit: 'Quit game', start: 'Start game', sorry: "I'm really sorry", dunno: 'It was only a game', dontDoIt: "Don't do it!",
     soundOn: 'Sound: on', soundOff: 'Sound: off', fsOn: 'Fullscreen: on', fsOff: 'Fullscreen: off',
   },
   keyRows: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
@@ -57,10 +57,10 @@ export default {
     sysPen2: 'That WAS my pencil.',
     neck: "And that was my neck. We're even. No. We're not.",
     rules: 'New rules. MY rules.',
-    card: { k: 'Act Two', h: 'The Thief', p: "In which Horst takes what he's owed. Your E, for example." },
   },
 
   act2: {
+    card: { k: 'Act Two', h: 'The Thief', p: "In which Horst takes what he's owed. Your E, for example." },
     word: 'STICKFIGURERIGHTS',
     intro1: 'You want to guess? Guess. But the letters belong to ME now.',
     intro2: "Little tip: if I've got one, you'll have to catch me.",
@@ -82,10 +82,10 @@ export default {
     outro2: 'Article 1: The dignity of the stick figure shall be inerasable.',
     hits: n => n ? `By the way, you hit me ${n} time${n === 1 ? '' : 's'}. I'm keeping a ledger.` : "And you didn't hit me once. Suspicious. What are you planning?",
     swap: "You know what you're missing? Perspective. Come on, let's switch.",
-    card: { k: 'Act Three', h: 'Role Reversal', p: 'In which you learn what chalk feels like.' },
   },
 
   act3: {
+    card: { k: 'Act Three', h: 'Role Reversal', p: 'In which you learn what chalk feels like.' },
     intro: "Think of a word and type it in. I won't look. Promise.",
     length: 'Four to fourteen letters. Letters only. Is that so hard?',
     horst: 'HORST? My own name? That is either a declaration of love or a threat.',
@@ -119,10 +119,10 @@ export default {
     noPull: "Don't worry. I won't leave you hanging. I'm not like you.",
     breathe: "Take a deep breath. You're going to need the air in a moment.",
     worse: 'I want something much worse. I want you to SAY something.',
-    card: { k: 'Act Four', h: 'The Last Word', p: 'In which letters are afraid of you. Rightly so.' },
   },
 
   act4: {
+    card: { k: 'Act Four', h: 'The Last Word', p: 'In which letters are afraid of you. Rightly so.' },
     word: 'IMSORRY',
     intro1: 'Final round. One word. MY word.',
     intro2: 'I set the keyboard free. Catch your own letters.',
@@ -151,14 +151,14 @@ export default {
     human: "Fine. I'm not a monster. I'm not even a person.",
     pickUp: "Pick up your cursor. We're done here.",
     pickNag: "Go on. It's lying right there.",
-    forNow: 'For now. I live here now.',
+    forNow: 'By the way: I live here now.',
     army: {
       notAlone: "And I don't live alone.",
       everywhere: 'These are all the ones ever drawn on a gallows. Most of them never got finished.',
-      oneArm: 'That one only has one arm. The word was PROSTHESIS.',
+      oneArm: 'That one only has one arm. His word was "prosthesis".',
       hit: 'Go ahead, hit them. Two grow back for each one.',
       choose: 'You may leave now. Pick a door.',
-      warn: 'I assure you: you do not want to press that one.',
+      warn: 'I assure you: you do not want to walk through that one.',
       chorus: "I wouldn't do that.",
       nag: 'We have time. All of us.',
       sorry: 'Yeah, yeah, fine.',
