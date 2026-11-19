@@ -1,26 +1,75 @@
-// Ton: alles synthetisch, keine Dateien.
+// Ton: Geräusche synthetisch, Musik als MP3 aus src/assets/music (mit Suno erzeugt, Prompts in docs/suno-prompts.md).
 export const AU = (() => {
-  let ctx = null, master = null, noiseBuf = null, muted = false;
-  let seqTimer = null, seqStep = 0, seqNext = 0, track = null;
+  let ctx = null, master = null, musicBus = null, noiseBuf = null, muted = false;
 
+  // loop: [Start, Ende] in Sekunden, per Spektralvergleich gesucht; an der Naht wird kurz überblendet.
+  // Ohne loop läuft der Track einmal durch. hold: der nächste Track wartet, bis dieser zu Ende ist.
+  const url = f => new URL(`../assets/music/${f}.mp3`, import.meta.url).href;
   const TRACKS = {
-    a1: { bpm: 112, lead: 'square', lv: .05,
-      l: [72, 0, 76, 0, 79, 0, 76, 0, 74, 0, 77, 0, 79, 77, 76, 74],
-      b: [48, 0, 0, 55, 48, 0, 0, 55, 53, 0, 0, 57, 55, 0, 55, 0] },
-    a2: { bpm: 144, lead: 'sawtooth', lv: .04,
-      l: [72, 0, 75, 72, 79, 0, 75, 0, 74, 0, 77, 74, 80, 77, 75, 74],
-      b: [36, 36, 0, 43, 36, 36, 0, 43, 41, 41, 0, 44, 43, 0, 43, 46] },
-    a3: { bpm: 74, lead: 'triangle', lv: .09,
-      l: [0, 0, 63, 0, 0, 0, 62, 0, 0, 0, 60, 0, 0, 0, 0, 58],
-      b: [36, 0, 0, 0, 36, 0, 39, 0, 34, 0, 0, 0, 34, 0, 31, 0] },
-    a4: { bpm: 100, lead: 'sine', lv: .09,
-      l: [57, 64, 69, 72, 76, 72, 69, 64, 53, 60, 65, 69, 72, 69, 65, 60],
-      b: [33, 0, 0, 0, 0, 0, 33, 0, 29, 0, 0, 0, 0, 0, 29, 0] },
-    end: { bpm: 84, lead: 'triangle', lv: .08,
-      l: [72, 0, 76, 0, 79, 0, 76, 0, 74, 0, 77, 0, 79, 77, 76, 74],
-      b: [48, 0, 0, 55, 48, 0, 0, 55, 53, 0, 0, 57, 55, 0, 55, 0] },
+    boot:  { src: url('boot'), hold: true },
+    a1:    { src: url('act1'), loop: [19.040, 53.642] },
+    a2:    { src: url('act2'), loop: [23.731, 60.145] },
+    a3:    { src: url('act3'), loop: [44.489, 103.697] },
+    a4:    { src: url('act4'), loop: [20.108, 89.719] },
+    prize: { src: url('prize'), loop: [4.133, 82.833] },
+    army:  { src: url('army'), loop: [12.446, 124.186] },
+    happy: { src: url('happy'), loop: [34.133, 54.544] },
+    end:   { src: url('credits'), loop: [16.022, 133.626] },
+    over:  { src: url('gameover') },
   };
-  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const MUSIC_VOL = .3, SEAM = .12, FADE = .8;
+  const bytes = {}, decoded = {};
+  let cur = null, want = null, holding = null; // holding: Jingle, der noch lädt
+
+  const fetchTrack = name => bytes[name] ??= fetch(TRACKS[name].src).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+  // decodeAudioData leert den Puffer, darum eine Kopie; dekodiert bleibt nur der aktuelle Track im Speicher
+  const decode = name => decoded[name] ??= fetchTrack(name).then(b => ctx.decodeAudioData(b.slice(0)));
+
+  function startTrack(name, buf) {
+    const t = TRACKS[name], g = ctx.createGain(), p = { name, g, srcs: new Set(), timer: 0 };
+    g.connect(musicBus);
+    const seg = (from, at) => {
+      const s = ctx.createBufferSource(), sg = ctx.createGain();
+      s.buffer = buf; s.connect(sg); sg.connect(g); p.srcs.add(s);
+      s.onended = () => { p.srcs.delete(s); if (!t.loop && cur === p) { cur = null; if (want && want !== name) setMusic(want); } };
+      if (from > 0) { sg.gain.setValueAtTime(0, at); sg.gain.linearRampToValueAtTime(1, at + SEAM); }
+      s.start(at, from);
+      if (!t.loop) return;
+      const endAt = at + t.loop[1] - from; // Naht: alter Durchgang blendet aus, neuer setzt bei loop[0] ein
+      sg.gain.setValueAtTime(1, endAt); sg.gain.linearRampToValueAtTime(0, endAt + SEAM); s.stop(endAt + SEAM + .02);
+      p.timer = setTimeout(() => seg(t.loop[0], endAt), Math.max(0, at - ctx.currentTime) * 1000 + 200);
+    };
+    const at = ctx.currentTime + .03;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + .3);
+    seg(0, at);
+    return p;
+  }
+
+  function stopTrack(p) {
+    clearTimeout(p.timer);
+    const t = ctx.currentTime;
+    p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(p.g.gain.value, t); p.g.gain.linearRampToValueAtTime(0, t + FADE);
+    for (const s of p.srcs) { s.onended = null; try { s.stop(t + FADE + .05); } catch { /* schon gestoppt */ } }
+  }
+
+  function setMusic(name) {
+    want = TRACKS[name] ? name : null;
+    if (!ctx || cur?.name === want) return;
+    if (want && (holding || (cur && TRACKS[cur.name].hold))) return; // Jingle läuft aus, danach kommt want
+    if (cur) { stopTrack(cur); cur = null; }
+    holding = null;
+    if (!want) return;
+    const name0 = want;
+    if (TRACKS[name0].hold) holding = name0;
+    decode(name0).then(buf => {
+      if (holding === name0) holding = null; else if (want !== name0 || cur) return;
+      cur = startTrack(name0, buf);
+      for (const k in decoded) if (k !== name0) delete decoded[k];
+    }).catch(() => {
+      delete decoded[name0]; delete bytes[name0];
+      if (holding === name0) { holding = null; if (want !== name0) setMusic(want); }
+    });
+  }
 
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -28,9 +77,13 @@ export const AU = (() => {
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = muted ? 0 : .6; master.connect(ctx.destination);
+    musicBus = ctx.createGain(); musicBus.gain.value = MUSIC_VOL; musicBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    if (want) setMusic(want);
+    // Alle Tracks nacheinander vorladen, damit Szenenwechsel nicht auf das Netz warten
+    Object.keys(TRACKS).reduce((q, k) => q.then(() => fetchTrack(k)).catch(() => {}), Promise.resolve());
   }
 
   function tone(f, dur, type = 'square', vol = .1, slide = 0, when = 0) {
@@ -62,26 +115,13 @@ export const AU = (() => {
     s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + .03);
   }
 
-  function schedule() {
-    if (!ctx || !track) return;
-    const stepDur = 60 / track.bpm / 4;
-    while (seqNext < ctx.currentTime + .12) {
-      const i = seqStep % 16, w = Math.max(0, seqNext - ctx.currentTime);
-      if (track.l[i]) tone(mtof(track.l[i]), stepDur * 1.8, track.lead, track.lv, 0, w);
-      if (track.b[i]) tone(mtof(track.b[i]), stepDur * 2.6, 'triangle', .12, 0, w);
-      if (i % 4 === 2) noise(.03, .025, 7000, 2, w);
-      seqStep++; seqNext += stepDur;
-    }
-  }
+  fetchTrack('boot').catch(() => {}); // klein, wird gleich nach dem Startklick gebraucht
 
   return {
     init,
     toggle() { muted = !muted; if (master) master.gain.value = muted ? 0 : .6; return muted; },
-    music(name) {
-      clearInterval(seqTimer); seqTimer = null; track = TRACKS[name] || null;
-      if (!ctx || !track) return;
-      seqStep = 0; seqNext = ctx.currentTime + .05; seqTimer = setInterval(schedule, 30);
-    },
+    // Track aus TRACKS; null = Stille. Wechsel blenden über, Laden passiert im Hintergrund.
+    music: setMusic,
     voice(kind) {
       if (kind === 's') tone(620 + Math.random() * 60, .035, 'sine', .05);
       else tone(150 + Math.random() * 90, .05, 'square', .045);

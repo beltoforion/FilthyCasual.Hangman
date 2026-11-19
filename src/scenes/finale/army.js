@@ -31,6 +31,7 @@ export async function meetArmy({ scope }) {
   H.face = 1; H.pose = 'idle'; H.brow = .7;
   await say(T.finale.forNow);
   H.pose = 'cross'; H.mouth = 'grin'; H.brow = .5;
+  AU.music('army');
   await say(A.notAlone);
   state.army = true;
   update(st => { st.met = 1; });

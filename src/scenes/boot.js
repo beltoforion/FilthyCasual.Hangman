@@ -17,7 +17,7 @@ export default {
     if (state.visits > 1) dom.bootNote.textContent = T.boot.visit(state.visits) + (st.met ? ' ' + T.boot.met : '');
     dom.start.hidden = false; dom.start.focus();
     await new Promise(r => { dom.start.onclick = r; });
-    AU.init(); AU.blip();
+    AU.init(); AU.blip(); AU.music('boot');
     update(s => { s.visits = state.visits; });
     dom.boot.classList.add('gone');
     state.t0 = performance.now();

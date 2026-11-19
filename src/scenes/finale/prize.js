@@ -14,6 +14,7 @@ import { RopedCursor } from './rope.js';
 
 export async function prize({ scope }) {
   const s = SC * .0021, gy = VH * .66, g = SC * .5 / 200, gx = VW * .52;
+  AU.music('prize');
   H.hold = 'pen';
   const gal = addProp(gallows(gx, gy, g, { lw: Math.max(3, g * 2) }));
   // Horst malt selbst: Er läuft (und klettert in die Luft) der Strichspitze hinterher, der Stift sitzt auf der Linie

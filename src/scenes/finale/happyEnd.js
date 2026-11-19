@@ -41,6 +41,7 @@ function goldenGlow(mob) {
 export async function happyEnd(mob, menace) {
   const { s, gy, cx, one } = mob;
   horst.cancel();  // angefangene Sprechblase abräumen
+  AU.music('happy');
   await wait(600); // eine eventuelle Drohung klingt erst ab
   menace.stop();
 

@@ -56,6 +56,7 @@ src/
   fx/
     audio.js        Synthetischer Sound
     choke.js        Rollentausch: weiche Knie, Atemnot, Hände, Blut
+  assets/music/     Hintergrundmusik (MP3, Suno; Prompts in docs/suno-prompts.md)
   ui/               Oberfläche
     voice.js        Sprechblase und SYSTEM-Zeile
     hud.js          Wort, Tastatur, Wutmesser, Wort-Eingabe

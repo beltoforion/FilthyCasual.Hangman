@@ -12,7 +12,7 @@ import { portrait, armsFollowPlayer } from './common.js';
 
 export default {
   id: 'gameover', act: 5, next: null,
-  backdrop: [2, 350], music: null, hud: false,
+  backdrop: [2, 350], music: 'over', hud: false,
 
   async run() {
     H.hidden = true; horst.hide();
