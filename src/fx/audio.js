@@ -17,7 +17,7 @@ export const AU = (() => {
     end:   { src: url('credits'), loop: [16.022, 133.626] },
     over:  { src: url('gameover') },
   };
-  const MUSIC_VOL = .3, SEAM = .12, FADE = .8;
+  const MUSIC_VOL = .22, SEAM = .12, FADE = .8;
   const bytes = {}, decoded = {};
   let cur = null, want = null, holding = null; // holding: Jingle, der noch lädt
 

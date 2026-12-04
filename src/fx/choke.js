@@ -142,7 +142,7 @@ export const FX = {
   noose: false,  // Kopf steckt in der Schlinge
   choke: 0,      // 0…1: Atemnot, steigt in der Schlinge, fällt außerhalb
   active: false,
-  _d: 0, _dip: 0, _beat: 0, _dub: -1, _pulse: 0, _breath: 0, _was: false, _shown: 0, _raise: [0, 0], _hp: 0,
+  _d: 0, _dip: 0, _beat: 0, _dub: -1, _pulse: 0, _breath: 0, _was: false, _shown: 0, _raise: [0, 0], _hp: 0, _blood: 0,
   arms: [false, false], // hat die Figur am Galgen schon einen linken/rechten Arm?
   get handsUp() { return Math.max(this._raise[0], this._raise[1]) > .5; },
 
@@ -213,12 +213,15 @@ export const FX = {
     const weak = clamp((ch - .82) / .18, 0, 1);
     this._hp += dt * (1.3 + 9 * ch * ch) * (1 - .45 * weak) * (calm < 1 ? .5 : 1);
     drawHands(this._hp, ch, this._raise);
-    const n = Math.round(ch * spots.length);
+    // Blut kommt erst, wenn die Figur beide Arme hat. Dann holt es Fleck für Fleck zur Atemnot auf;
+    // lässt die Atemnot nach, geht es mit ihr zurück.
+    this._blood = Math.min(ch, this._blood + (this.arms[0] && this.arms[1] ? dt * .09 : 0));
+    const n = Math.round(this._blood * spots.length);
     if (n !== this._shown) { spots.forEach((s, i) => s.classList.toggle('on', i < n)); this._shown = n; }
   },
 
   clear() {
-    document.body.classList.remove('fx'); vig.style.opacity = 0; this._shown = 0; this._raise = [0, 0];
+    document.body.classList.remove('fx'); vig.style.opacity = 0; this._shown = 0; this._blood = 0; this._raise = [0, 0];
     hc.setTransform(1, 0, 0, 1, 0, 0); hc.clearRect(0, 0, hands.width, hands.height);
     spots.forEach(s => s.classList.remove('on'));
     for (const k of ['--kx', '--ky', '--kr', '--ks', '--blur', '--uiblur', '--tun']) root.removeProperty(k);

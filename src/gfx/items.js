@@ -10,12 +10,22 @@ export function drawPencil(c, u) {
   c.fillStyle = '#ef6a84'; c.beginPath(); c.rect(-u * .28, -u * 3.6, u * .56, u * .4); c.fill(); c.stroke();
 }
 
-// Tafelschwamm
+// Nasser Tafelschwamm, Mitte im Ursprung
+export const SPONGE = { w: 72, h: 46 };
+const PORES = [[.12, .3, 2.2], [.3, .62, 1.6], [.44, .25, 1.4], [.58, .7, 2.4], [.72, .34, 1.7], [.88, .6, 1.5], [.22, .82, 1.2], [.8, .86, 1.3]];
 export function drawSponge(c, x, y, rot) {
+  const { w, h } = SPONGE, l = -w / 2, t = -h / 2, pad = h * .26;
   c.save(); c.translate(x, y); c.rotate(rot);
-  c.fillStyle = '#ffd24a'; c.strokeStyle = '#17362b'; c.lineWidth = 2.5;
-  c.beginPath(); c.rect(-24, -15, 48, 30); c.fill(); c.stroke();
-  c.fillStyle = '#4a8f6c'; c.fillRect(-24, 7, 48, 8); c.strokeRect(-24, -15, 48, 30);
+  c.fillStyle = '#ffd24a'; c.fillRect(l, t, w, h);
+  const soak = c.createLinearGradient(0, t, 0, t + h); // vollgesogen: nach unten hin dunkler
+  soak.addColorStop(.2, 'rgba(150,100,10,0)'); soak.addColorStop(1, 'rgba(150,100,10,.5)');
+  c.fillStyle = soak; c.fillRect(l, t, w, h);
+  c.fillStyle = 'rgba(140,95,10,.45)';
+  for (const [px, py, r] of PORES) { c.beginPath(); c.arc(l + px * w, t + py * (h - pad), r, 0, 7); c.fill(); }
+  c.fillStyle = '#4a8f6c'; c.fillRect(l, t + h - pad, w, pad); // Scheuervlies
+  c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2.5; c.lineCap = 'round'; // nasser Glanz
+  c.beginPath(); c.moveTo(l + 8, t + 7); c.lineTo(l + w * .42, t + 7); c.moveTo(l + w * .52, t + 7); c.lineTo(l + w * .6, t + 7); c.stroke();
+  c.strokeStyle = '#17362b'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.strokeRect(l, t, w, h);
   c.restore();
 }
 

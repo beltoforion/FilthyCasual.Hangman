@@ -75,7 +75,8 @@ function drawBits(dt) {
     if (b.life <= 0) { bits.splice(i, 1); continue; }
     b.vy += 700 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
     c.globalAlpha = clamp(b.life / b.max * 1.5, 0, 1); c.fillStyle = b.color;
-    c.fillRect(b.x - b.size / 2, b.y - b.size / 2, b.size, b.size);
+    if (b.drop) { c.beginPath(); c.ellipse(b.x, b.y, b.size * .5, b.size * .5 + Math.min(Math.abs(b.vy) * .012, b.size), 0, 0, TAU); c.fill(); } // Wassertropfen
+    else c.fillRect(b.x - b.size / 2, b.y - b.size / 2, b.size, b.size);
   }
   c.globalAlpha = 1;
 }

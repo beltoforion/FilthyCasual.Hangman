@@ -1,5 +1,5 @@
 // Die zwei Türen am Schluss – nur das Aussehen.
-// „Tut mir echt leid“: Licht, Blumenwiese, ein Häschen. „War doch nur ein Spiel“: Finsternis, Blitze, Blut.
+// „Tut mir echt leid“: Licht, Regenbogen, Blumenwiese, ein Häschen. „Hab dich nicht so!“: Finsternis, Höllenfeuer, Blitze, Blut.
 // Ablauf (öffnen, durchgehen): scenes/finale/army.js · Stil: styles/main.css (Abschnitt „Türen“)
 import { T } from '../i18n/index.js';
 import { dom } from '../core/dom.js';
@@ -163,6 +163,14 @@ const meadow = () => `<span class="meadow" aria-hidden="true">`
   + `<svg viewBox="0 0 300 100">${meadowFront()}</svg>`
   + `<span class="butterfly">${BUTTERFLY}</span></span>`;
 
+// Regenbogen in der Türöffnung (Zeichenfläche 100 × 185 = Öffnung). Nur ein Ausschnitt eines großen Bogens: Er steigt
+// links aus der Wiese und läuft rechts aus dem Bild. Ein kompletter Bogen passt nur klein und dick hinein – ein Hufeisen.
+function rainbow() {
+  const cx = 128, cy = 165, R = 110, band = 4.5, colors = [RED[0], ORANGE[0], YELLOW[0], '#58bb5f', BLUE[0], VIOLET[0]];
+  return `<svg class="rainbow" viewBox="0 0 100 185" preserveAspectRatio="xMidYMax slice" aria-hidden="true">`
+    + colors.map((c, i) => circle(cx, cy, R - band * (i + .5), `stroke="${c}" stroke-width="${band + .3}"`)).join('') + '</svg>';
+}
+
 // ---------- Blitze und Blut ----------
 
 function bolts() {
@@ -174,13 +182,36 @@ function bolts() {
     lines.map((p, i) => `<polyline points="${p}" class="b${i + 1}"/>`).join('')}</svg>`;
 }
 
+// Höllenfeuer in der dunklen Türöffnung (Zeichenfläche 100 × 185). Drei Lagen Flammenzungen, hinten hoch und dunkelrot,
+// vorn niedrig und gelb; jede Zunge flackert im eigenen Takt (styles/main.css, „flame“). Darüber steigen Funken auf.
+function fire() {
+  const tongue = (x, w, h, lean) => `M${f(x - w)} 187C${f(x - w * 1.1)} ${f(185 - h * .45)} ${f(x - w * .15)} ${f(185 - h * .6)} ${f(x + lean)} ${f(185 - h)}`
+    + `C${f(x + w * .2)} ${f(185 - h * .62)} ${f(x + w * 1.15)} ${f(185 - h * .4)} ${f(x + w)} 187Z`;
+  const layer = (k, n, hMin, hMax, w, color) => {
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const x = (i + .5) * 100 / n + (rnd(i, 30 + k) - .5) * 8, h = hMin + rnd(i, 40 + k) * (hMax - hMin);
+      out += `<path d="${tongue(x, w * (.8 + rnd(i, 50 + k) * .5), h, (rnd(i, 60 + k) - .5) * 14)}" `
+        + `style="animation-duration:${f(.7 + rnd(i, 70 + k) * .7)}s;animation-delay:${f(-rnd(i, 80 + k) * 1.4)}s"/>`;
+    }
+    return `<g fill="${color}">${out}</g>`;
+  };
+  let sparks = '';
+  for (let i = 0; i < 7; i++) sparks += `<circle cx="${f(10 + rnd(i, 90) * 80)}" cy="170" r="${f(.9 + rnd(i, 91) * .9)}" `
+    + `style="animation-duration:${f(1.8 + rnd(i, 92) * 1.6)}s;animation-delay:${f(-rnd(i, 93) * 3.4)}s"/>`;
+  return `<svg class="fire" viewBox="0 0 100 185" preserveAspectRatio="xMidYMax slice" aria-hidden="true">`
+    + layer(0, 5, 95, 150, 15, '#a80d20') + layer(1, 5, 65, 110, 13, '#ef3d1f') + layer(2, 6, 40, 78, 10, '#ff9a1f') + layer(3, 6, 20, 46, 8, '#ffe066')
+    + `<g class="sparks">${sparks}</g></svg>`;
+}
+
 // Mit Blut in die Tür gekratzt, darunter laufen ein paar Tropfen herab
 const blood = text => `<b class="blood">${text}<s></s><s></s><s></s></b>`;
 
-const door = (sign, leafExtra, around) =>
-  `<span class="sign">${sign}</span><span class="frame"><span class="leaf"><i></i>${leafExtra}</span>${around}</span>`;
+// behind: liegt in der Öffnung hinter dem Türblatt · around: liegt vor der Tür und darf über den Rahmen hinausragen
+const door = (sign, leafExtra, around, behind = '') =>
+  `<span class="sign">${sign}</span><span class="frame">${behind}<span class="leaf"><i></i>${leafExtra}</span>${around}</span>`;
 
 export function initDoors() {
-  dom.sorry.innerHTML = door(T.ui.sorry, '', meadow());
-  dom.dunno.innerHTML = door(T.ui.dunno, blood(T.ui.dontDoIt), bolts());
+  dom.sorry.innerHTML = door(T.ui.sorry, '', meadow(), rainbow());
+  dom.dunno.innerHTML = door(T.ui.dunno, blood(T.ui.dontDoIt), bolts(), fire());
 }

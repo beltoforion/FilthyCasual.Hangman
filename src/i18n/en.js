@@ -6,7 +6,7 @@ export default {
 
   ui: {
     meter: "Horst's Rage", submit: 'Chalk it up', placeholder: 'your secret word',
-    exit: 'Quit game', start: 'Start game', sorry: "I'm really sorry", dunno: 'It was only a game', dontDoIt: "Don't do it!",
+    exit: 'Quit game', start: 'Start game', sorry: "I'm really sorry", dunno: 'Lighten up!', dontDoIt: "Don't do it!",
     soundOn: 'Sound: on', soundOff: 'Sound: off', fsOn: 'Fullscreen: on', fsOff: 'Fullscreen: off',
   },
   keyRows: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
@@ -103,6 +103,7 @@ export default {
     hands: ['Ah, arms. I only just drew you those. You are welcome.', "Go on, flail. Waving is bound to help. There's nobody here but me."],
     forever: "We can do this forever. I've got time.",
     spongeTake: ['Enough. Give me that.', 'The sponge is for teachers only. I did tell you.'],
+    wipeProof: "Ha! I knew you'd try that! I'm waterproof and wipe-proof.",
     freed: "Oh, YOU get to just wipe the rope away? I never had a sponge.",
     order: 'ETAOINSHRDLCUMWFGYPBVKJXQZ', // English letter frequency
     headIn: 'There. Head is in. Is the noose comfortable? Nobody ever asked me.',
@@ -114,7 +115,6 @@ export default {
     bad: ["No %? Whatever. I'm drawing anyway.", "Missed. Don't care. I'm drawing.", 'Wrong! So what?'],
     reveal: w => `“${w}”. That was your word? ${w.length <= 5 ? 'Short. Like your attention span.' : "Ambitious. Didn't help, though."}`,
     portrait: "And there you hang. Didn't wipe once. You just watched. As usual.",
-    redrawn: n => `You wiped yourself away ${n} time${n === 1 ? '' : 's'}. I drew you back ${n} time${n === 1 ? '' : 's'}. Guess which of us has more stamina.`,
     howFeel: "Well? How does that feel? You don't have to answer. You can't right now anyway.",
     noPull: "Don't worry. I won't leave you hanging. I'm not like you.",
     breathe: "Take a deep breath. You're going to need the air in a moment.",

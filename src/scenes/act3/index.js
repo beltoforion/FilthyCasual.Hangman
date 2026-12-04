@@ -2,10 +2,10 @@
 import { T } from '../../i18n/index.js';
 import { AU } from '../../fx/audio.js';
 import { FX } from '../../fx/choke.js';
-import { pick, wait, tween, ease } from '../../core/util.js';
+import { pick, wait, tween, ease, deferred } from '../../core/util.js';
 import { hideCursor } from '../../core/dom.js';
 import { state, cutscene } from '../../core/state.js';
-import { input } from '../../core/input.js';
+import { input, mouse } from '../../core/input.js';
 import { VW, VH, SC } from '../../core/view.js';
 import { H } from '../../actors/horst.js';
 import { cam, pen, layers, addProp, burst, drawPart } from '../../gfx/stage.js';
@@ -75,6 +75,9 @@ class Board {
   constructor(du, { g, s, scope }) {
     Object.assign(this, { du, g, s, scope, redraws: 0, said: new Set() });
     this.sponge = new Sponge(du);
+    // Wer versucht, Horst selbst wegzuwischen, ist den Schwamm los – sobald Horst die Hand frei hat
+    this.caught = deferred();
+    this.sponge.onHorst = () => { H.look = mouse; this.caught.resolve(); };
     this.fig = new Kneeler(du);
     // Sprüche zu deinem Zustand – jeder einmal, der erste passende gewinnt
     this.taunts = [
@@ -91,9 +94,9 @@ class Board {
     hideCursor(true);
     FX.start();
     const swing = armsFollowPlayer(du);
-    layers.back = (c, t, dt) => { swing(); if (this.fig.on) this.fig.draw(c, dt); };
+    layers.back = (c, t, dt) => { sponge.trail.draw(c, dt); swing(); if (this.fig.on) this.fig.draw(c, dt); };
     let freedSaid = false;
-    layers.front = c => {
+    layers.front = (c, t, dt) => {
       const p = i => du.shown(i);
       FX.dread = (p(PART.floor) + p(PART.post) + p(PART.beam) + p(PART.rope)) / 4;
       // In der Schlinge steckt man nur, solange Pfosten, Balken, Seil und der eigene Kopf stehen.
@@ -102,7 +105,7 @@ class Board {
       if (FX.noose && !noose && FX.choke > .25 && !freedSaid) { freedSaid = true; quip(T.act3.freed); }
       FX.noose = noose;
       FX.arms = [p(PART.armL) > .5, p(PART.armR) > .5];
-      sponge.frame(c);
+      sponge.frame(c, dt);
     };
 
     // Horst rät nach Buchstabenhäufigkeit. Nach sieben Versuchen guckt er einfach nach.
@@ -115,25 +118,36 @@ class Board {
         break;
       }
       const l = order.shift();
-      quip(T.act3.ask(l)); await wait(1400);
+      quip(T.act3.ask(l)); await this.beat(1400);
       quip(pick(hud.guess(l) === 'good' ? T.act3.good : T.act3.bad).replace('%', l));
-      await wait(450); await this.drawNext(false); await wait(350);
+      await this.beat(450); await this.drawNext(false); await this.beat(350);
       await this.taunt();
     }
     // Die Figur wird immer fertig gemalt – auch wenn das Wort schnell erraten war
     for (let k = 0; k < du.parts.length && du.parts.some(p => p.prog < 1); k++) await this.drawNext(true);
     // Solange der Spieler weiter wegwischt, malt Horst nach – bis ihm der Geduldsfaden reißt
     const wipedAway = () => du.parts.some(p => p.prog >= 1 && du.erFrac(p) > .25);
-    for (let k = 0; k < 40 && wipedAway(); k++) { await this.drawNext(true); await this.taunt(); if (!wipedAway()) await wait(900); }
+    for (let k = 0; k < 40 && wipedAway(); k++) { await this.drawNext(true); await this.taunt(); if (!wipedAway()) await this.beat(900); }
     // Ohne Schwamm kann nichts mehr verschwinden: Horst malt in Ruhe alles fertig
     if (!sponge.own) for (let k = 0; k < du.parts.length; k++) await this.drawNext(true);
-    await wait(500);
+    await this.beat(500);
     layers.front = null; hideCursor(false); state.cut = true; H.hold = null; system.hide();
+  }
+
+  // Pause im Ablauf. Sie endet vorzeitig, wenn der Spieler an Horst herumwischt – dann ist erst der Schwamm dran.
+  async beat(ms) {
+    await (this.sponge.own ? Promise.race([wait(ms), this.caught.promise]) : wait(ms));
+    await this.bust();
+  }
+
+  async bust() {
+    if (this.sponge.own && !this.sponge.onHorst) await this.takeSponge(true);
   }
 
   // Nächstes fehlendes oder weggewischtes Teil malen
   async drawNext(fast) {
     const { du } = this;
+    await this.bust();
     const i = du.parts.findIndex(p => p.prog < 1 || du.erFrac(p) > .25);
     if (i < 0) return;
     if (du.parts[i].prog >= 1) this.redraws++; // war schon gemalt: der Spieler hat es weggewischt
@@ -142,6 +156,7 @@ class Board {
   }
 
   async taunt() {
+    await this.bust();
     if (this.sponge.own && this.redraws >= 6) return this.takeSponge();
     const t = this.taunts.find(x => !this.said.has(x.id) && x.when());
     if (!t) return;
@@ -149,17 +164,24 @@ class Board {
     await cutscene(() => sayAll(t.lines));
   }
 
-  // Wer immer wieder wegwischt, verliert den Schwamm
-  takeSponge() {
+  // Wer immer wieder wegwischt, verliert den Schwamm. Wer Horst selbst wegwischen will (wipedHorst), verliert ihn sofort.
+  takeSponge(wipedHorst = false) {
     const { sponge, s } = this;
     return cutscene(async () => {
       sponge.drop();
-      H.pose = 'angry';
-      await say(T.act3.spongeTake[0], { hold: 700 });
+      H.look = null;
+      if (wipedHorst) {
+        Object.assign(H, { pose: 'cross', mouth: 'grin', brow: .3 }); // überlegen, nicht wütend
+        await say(T.act3.wipeProof);
+        Object.assign(H, { mouth: 'frown', brow: .7 });
+      } else {
+        H.pose = 'angry';
+        await say(T.act3.spongeTake[0], { hold: 700 });
+      }
       H.reachPt = sponge; AU.steal(); cam.shake = 8;
       await tween(sponge, { x: H.x + 16 * s, y: H.y - 62 * s, rot: -.5 }, 420, ease.in);
       H.reachPt = null; H.pose = 'cross'; hideCursor(false);
-      await say(T.act3.spongeTake[1]);
+      if (!wipedHorst) await say(T.act3.spongeTake[1]);
       AU.whoosh();
       await tween(sponge, { x: -90, y: VH * .15, rot: -7 }, 520, ease.in); // über die Schulter, weg damit
       sponge.show = false; H.pose = 'idle';
@@ -171,7 +193,7 @@ class Board {
     if (!this.said.has('choke') && FX.noose) { await wait(1800); await sayAll(T.act3.choking); }
     if (!this.said.has('hands') && FX.noose && (FX.arms[0] || FX.arms[1])) { if (!FX.handsUp) await wait(1500); await sayAll(T.act3.hands); }
     await say(T.act3.reveal(word));
-    await say(this.redraws ? T.act3.redrawn(this.redraws) : T.act3.portrait);
+    if (!this.redraws) await say(T.act3.portrait);
     if (FX.noose) await this.cutRope();
   }
 

@@ -1,7 +1,7 @@
 // Die Spielerfigur nach dem Kappen des Seils: fällt (drop), sackt auf die Knie (k)
 // und ringt nach Luft, bis sie sich langsam erholt (calm). Koordinaten wie in DU, Boden bei y = 0.
-import { TAU, lerp } from '../../core/util.js';
-import { skLine } from '../../gfx/sketch.js';
+import { TAU, lerp, hsh } from '../../core/util.js';
+import { skLine, boil } from '../../gfx/sketch.js';
 import { PART, SHOULDER } from '../../gfx/shapes.js';
 
 const STAND = { head: [70, -147], sh: [70, -128], hip: [70, -98], kL: [63, -83], kR: [77, -83], fL: [56, -68], fR: [84, -68] };
@@ -39,10 +39,12 @@ export class Kneeler {
     c.strokeStyle = du.color; c.lineWidth = du.lw / du.s; c.lineCap = c.lineJoin = 'round';
     const L = (a, b, seed) => skLine(c, a[0], a[1], b[0], b[1], seed, 1, .45);
     const R = 13, dx = P.sh[0] - P.head[0], dy = P.sh[1] - P.head[1], dl = Math.hypot(dx, dy) || 1;
-    for (let i = 0; i < 10; i++) { // Kopf als wackeliger Kreis
-      const a0 = i / 10 * TAU, a1 = (i + 1) / 10 * TAU;
-      L([P.head[0] + Math.cos(a0) * R, P.head[1] + Math.sin(a0) * R], [P.head[0] + Math.cos(a1) * R, P.head[1] + Math.sin(a1) * R], 700 + i);
+    c.beginPath(); // Kopf als wackeliger Kreis in einem Zug, so fein unterteilt wie bei Horst – sonst hat er Ecken
+    for (let i = 0; i <= 24; i++) {
+      const a = -1.6 + i / 24 * TAU, r = R + (hsh(700 + (i % 24) * 2.3 + boil * 13) - .5) * .8;
+      c.lineTo(P.head[0] + Math.cos(a) * r, P.head[1] + Math.sin(a) * r);
     }
+    c.stroke();
     L([P.head[0] + dx / dl * R, P.head[1] + dy / dl * R], P.sh, 711); L(P.sh, P.hip, 712);
     L(P.sh, P.hL, 713); L(P.sh, P.hR, 714);
     L(P.hip, P.kL, 715); L(P.kL, P.fL, 716); L(P.hip, P.kR, 717); L(P.kR, P.fR, 718);

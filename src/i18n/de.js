@@ -6,7 +6,7 @@ export default {
 
   ui: {
     meter: 'Horsts Wut', submit: 'An die Tafel', placeholder: 'dein geheimes Wort',
-    exit: 'Spiel beenden', start: 'Spiel starten', sorry: 'Tut mir echt leid', dunno: 'War doch nur ein Spiel', dontDoIt: 'Tue es nicht!',
+    exit: 'Spiel beenden', start: 'Spiel starten', sorry: 'Tut mir echt leid', dunno: 'Hab dich nicht so!', dontDoIt: 'Tue es nicht!',
     soundOn: 'Ton: an', soundOff: 'Ton: aus', fsOn: 'Vollbild: an', fsOff: 'Vollbild: aus',
   },
   keyRows: ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM'],
@@ -102,6 +102,7 @@ export default {
     hands: ['Ah, Arme. Hab ich dir gerade erst gemalt. Gern geschehen.', 'Fuchtel ruhig. Winken hilft bestimmt. Hier ist ja außer mir niemand.'],
     forever: 'Wir können das hier ewig machen. Ich habe Zeit.',
     spongeTake: ['Schluss jetzt. Gib her.', 'Der Schwamm ist nur für Lehrkräfte. Hab ich doch gesagt.'],
+    wipeProof: 'Ha! Ich wusste, dass du das versuchen würdest! Ich bin wasser- und wischfest.',
     freed: 'Ach, DU darfst das Seil einfach wegwischen? Ich hatte keinen Schwamm.',
     order: 'ENISRATDHULCGMOBWFKZPVJYXQ', // Buchstabenhäufigkeit im Deutschen
     headIn: 'So. Kopf ist drin. Sitzt die Schlinge bequem? Bei mir hat nie jemand gefragt.',
@@ -113,7 +114,6 @@ export default {
     bad: ['Kein %? Egal. Ich male trotzdem.', 'Daneben. Stört mich nicht. Ich male.', 'Falsch! Na und?'],
     reveal: w => `„${w}“. Das war dein Wort? ${w.length <= 5 ? 'Kurz. Wie deine Aufmerksamkeitsspanne.' : 'Ambitioniert. Hat trotzdem nicht geholfen.'}`,
     portrait: 'Und da hängst du. Kein einziges Mal gewischt. Du hast einfach zugesehen. Wie immer.',
-    redrawn: n => `Du hast dich ${n} Mal weggewischt. Ich hab dich ${n} Mal nachgemalt. Rate, wer von uns mehr Ausdauer hat.`,
     howFeel: 'Na? Wie fühlt sich das an? Du musst nicht antworten. Kannst du ja gerade auch nicht.',
     noPull: 'Keine Sorge. Ich lass dich nicht hängen. Ich bin nicht wie du.',
     breathe: 'Atme ruhig durch. Du wirst die Luft gleich brauchen.',
